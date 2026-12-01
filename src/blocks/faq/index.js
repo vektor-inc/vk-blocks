@@ -9,7 +9,8 @@
 import { title, content } from '@vkblocks/utils/example-data';
 import { ReactComponent as Icon } from './icon.svg';
 import deprecated from './deprecated/';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import metadata from './block.json';
 import save from './save';
 import transforms from './transforms';
@@ -66,6 +67,7 @@ export const settings = {
 		],
 	},
 	save,
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	deprecated,
 	transforms,

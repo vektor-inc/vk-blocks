@@ -135,6 +135,89 @@ gulp.task('check-breakpoints', (done) => {
 	done();
 });
 
+// =============================================================================
+// BOM in the middle of a concatenated CSS file (issue #3345)
+// 連結した CSS の途中に残る BOM（issue #3345）
+// =============================================================================
+// Dart Sass は compressed 出力に非 ASCII 文字が残ると、出力の先頭に BOM（U+FEFF）を付ける。
+// gulp-concat で複数の CSS を 1 ファイルに連結すると 2 つ目以降の BOM がファイルの途中に残り、
+// ブラウザが直後のルールを捨てる（分割読み込み OFF でスタッフの .vk_staff_text が効かなかった）。
+// ファイル先頭の BOM はブラウザが文字コードの目印として読み飛ばすため、残してよい。
+// Dart Sass adds a BOM (U+FEFF) to compressed output that contains non-ASCII
+// characters. When several outputs are concatenated with gulp-concat, the BOMs
+// of the second and later files end up in the middle of the file, and browsers
+// drop the rule right after them. A BOM at the very beginning is skipped by
+// browsers as an encoding mark, so it is kept.
+
+// 先頭以外の位置にある BOM に一致する。/ Matches a BOM that is not at the very beginning.
+const MID_FILE_BOM_PATTERN = /(?!^)\uFEFF/g;
+
+/**
+ * CSS の中身から、先頭以外の位置にある BOM（U+FEFF）の位置を探す。
+ * Finds the offsets of BOMs (U+FEFF) that are not at the very beginning of the CSS.
+ *
+ * @param {string} cssContent CSS ファイルの中身 / file contents
+ * @return {number[]} 見つかった位置（文字単位）。無ければ空配列 / offsets in characters, or an empty array if none
+ */
+function findMidFileBomOffsets(cssContent) {
+	return Array.from(
+		cssContent.matchAll(MID_FILE_BOM_PATTERN),
+		(match) => match.index
+	);
+}
+
+/**
+ * 連結した CSS から、先頭以外の位置にある BOM（U+FEFF）を取り除く gulp-replace のストリームを返す。
+ * Returns a gulp-replace stream that removes BOMs (U+FEFF) that are not at the very beginning of a concatenated CSS file.
+ *
+ * @return {import('stream').Transform} gulp-replace のストリーム / gulp-replace stream
+ */
+function removeMidFileBom() {
+	return replace(MID_FILE_BOM_PATTERN, '');
+}
+
+// check-css-bom
+gulp.task('check-css-bom', (done) => {
+	const buildDir = path.resolve(__dirname, 'build');
+	// build/ がまだ無い場合は、チェックする CSS も無い。
+	// Nothing to check when build/ does not exist yet.
+	if (!fs.existsSync(buildDir)) {
+		done();
+		return;
+	}
+
+	// build/ 配下の全 CSS を読み、先頭以外の BOM を位置と直後の文字列つきで集める。
+	// Read every CSS file under build/ and collect BOMs found after the first character.
+	const errors = [];
+	fs.readdirSync(buildDir, { recursive: true })
+		.filter((file) => file.endsWith('.css'))
+		.sort()
+		.forEach((file) => {
+			const cssPath = path.join(buildDir, file);
+			const cssContent = fs.readFileSync(cssPath, 'utf8');
+			findMidFileBomOffsets(cssContent).forEach((offset) => {
+				const following = JSON.stringify(
+					cssContent.slice(offset + 1, offset + 41)
+				);
+				const relativePath = path.relative(__dirname, cssPath);
+				// offset は 0 始まりのため、表示する位置は 1 から数える。
+				// offset is zero-based, so the displayed position counts from 1.
+				const position = offset + 1;
+				errors.push(
+					`[check-css-bom] ${relativePath} の ${position} 文字目に BOM（U+FEFF）があり、直後のルールがブラウザで無視されます。直後: ${following} / ` +
+						`${relativePath} has a BOM (U+FEFF) at character ${position}, which makes browsers drop the rule after it. Followed by: ${following}`
+				);
+			});
+		});
+
+	if (errors.length > 0) {
+		done(new Error(`\n${errors.join('\n')}`));
+		return;
+	}
+
+	done();
+});
+
 // 同梱している third-party の Bootstrap (lib/bootstrap) のソースは古い Sass 記法
 // （@import / グローバル組み込み関数 / "/" 除算 / if() / darken()・lighten() など）を
 // 使っており、Dart Sass 1.80+ で大量の非推奨警告を出す。これらは Bootstrap 側のコードに
@@ -325,6 +408,7 @@ gulp.task('sass', () => {
 		)
 		.pipe(autoprefixer())
 		.pipe(concat('block-build.css'))
+		.pipe(removeMidFileBom())
 		.pipe(gulp.dest('./build/'));
 });
 
@@ -366,6 +450,7 @@ gulp.task('sass_vk_blocks_options', () => {
 		)
 		.pipe(autoprefixer())
 		.pipe(concat('vk_blocks_options.css'))
+		.pipe(removeMidFileBom())
 		.pipe(gulp.dest('./build/'));
 });
 
@@ -512,7 +597,8 @@ gulp.task(
 		'sass_vk_blocks_options',
 		'sass_bootstrap',
 		'sass_vk_components',
-		'sass-separate-free'
+		'sass-separate-free',
+		'check-css-bom'
 	)
 );
 gulp.task(
@@ -527,7 +613,8 @@ gulp.task(
 		'sass_bootstrap',
 		'sass_vk_components',
 		'sass-separate-free',
-		'sass-separate-pro'
+		'sass-separate-pro',
+		'check-css-bom'
 	)
 );
 
@@ -543,7 +630,8 @@ gulp.task(
 		'sass_vk_blocks_options',
 		'sass_bootstrap',
 		'sass_vk_components',
-		'sass-separate-free'
+		'sass-separate-free',
+		'check-css-bom'
 	)
 );
 gulp.task(
@@ -558,7 +646,8 @@ gulp.task(
 		'sass_bootstrap',
 		'sass_vk_components',
 		'sass-separate-free',
-		'sass-separate-pro'
+		'sass-separate-pro',
+		'check-css-bom'
 	)
 );
 

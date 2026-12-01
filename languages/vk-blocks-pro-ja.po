@@ -1482,7 +1482,7 @@ msgstr "カスタムフィールド"
 
 #: src/blocks/_pro/dynamic-text/edit.js:520
 msgid "Custom Field Name"
-msgstr "カスタムフィールド値"
+msgstr "カスタムフィールド名"
 
 #: src/admin/custom-format/delete-item-button.js:31
 #: src/admin/custom-format/index.js:69
@@ -1505,7 +1505,7 @@ msgstr "カスタムフィールド"
 
 #: src/components/link-toolbar/index.js:364
 msgid "Custom field URL"
-msgstr ""
+msgstr "カスタムフィールドの URL"
 
 #: src/utils/font-awesome-new.js:203
 msgid "Custom list"
@@ -2141,11 +2141,11 @@ msgstr "%s をエクスポート"
 
 #: src/blocks/button/edit.js:664
 msgid "Extra Large"
-msgstr ""
+msgstr "特大"
 
 #: src/blocks/button/edit.js:640
 msgid "Extra Small"
-msgstr ""
+msgstr "極小"
 
 #: src/extensions/common/inline-font-size/inline.js:38
 #: dist/vk-blocks-pro/inc/vk-blocks/class-vk-blocks-global-settings.php:532
@@ -2288,7 +2288,7 @@ msgstr "Font Awesome アイコンリスト"
 
 #: src/blocks/button/edit.js:733
 msgid "Font Size"
-msgstr ""
+msgstr "文字サイズ"
 
 #: dist/vk-blocks-pro/inc/vk-blocks/build/blocks/_pro/gridcolcard-item-footer/block.json
 #: inc/vk-blocks/build/blocks/_pro/gridcolcard-item-footer/block.json
@@ -2789,7 +2789,7 @@ msgstr "もし「背景なし」を選択した場合はカスタムカラーで
 
 #: src/blocks/button/edit.js:1009
 msgid "If you select \"No background\", you need to select a custom color."
-msgstr ""
+msgstr "「背景なし」を選んだときは、カスタムカラーを選んでください。"
 
 #: src/blocks/_pro/gridcolcard-item/edit.js:396
 msgid ""
@@ -3423,7 +3423,7 @@ msgstr "メディア"
 
 #: src/blocks/button/edit.js:652
 msgid "Medium"
-msgstr ""
+msgstr "中"
 
 #: src/extensions/core/navigation/style.js:46
 msgid "Menu Item Description"
@@ -4291,7 +4291,7 @@ msgstr "必須プラグインのインストール画面に戻る"
 
 #: src/blocks/button/edit.js:627
 msgid "Returned to the preset size."
-msgstr ""
+msgstr "プリセットのサイズに戻しました。"
 
 #: src/extensions/core/columns/style.js:45
 msgid "Reverse"
@@ -4489,7 +4489,7 @@ msgstr "順番を説明する時に便利でステップマークを設定し表
 
 #: src/blocks/button/edit.js:580
 msgid "Set custom size"
-msgstr ""
+msgstr "サイズを自分で指定する"
 
 #: src/blocks/_pro/accordion/edit.js:95
 msgid "Set initial state per device"
@@ -5255,7 +5255,7 @@ msgstr "CSSクラスの算出に使用されるスタイルの識別子 (必須/
 
 #: src/components/link-toolbar/index.js:398
 msgid "The link points to the URL stored in this custom field of each post."
-msgstr ""
+msgstr "各投稿の、このカスタムフィールドに保存された URL へリンクします。"
 
 #: src/extensions/core/query/style.js:203
 msgid ""
@@ -5275,7 +5275,7 @@ msgstr ""
 
 #: src/blocks/button/edit.js:65
 msgid "The numeric font size takes priority."
-msgstr ""
+msgstr "数値で指定した文字サイズが優先されます。"
 
 #: src/blocks/_pro/fixed-display/edit.js:179
 msgid ""
@@ -5817,7 +5817,7 @@ msgstr "レスポンシブに対応したスペーサーで余白を適切に取
 
 #: src/blocks/button/edit.js:579
 msgid "Use size preset"
-msgstr ""
+msgstr "サイズのプリセットを使う"
 
 #: src/extensions/core/query/style.js:92
 msgid "Use standard options"

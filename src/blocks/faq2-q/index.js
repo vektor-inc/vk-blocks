@@ -3,7 +3,8 @@
  */
 import { title } from '../../utils/example-data';
 import { ReactComponent as Icon } from './icon.svg';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import metadata from './block.json';
 import save from './save';
 import deprecated from './deprecated/index';
@@ -24,6 +25,7 @@ export const settings = {
 			},
 		],
 	},
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	save,
 	deprecated,

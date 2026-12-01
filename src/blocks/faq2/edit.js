@@ -3,8 +3,11 @@ import {
 	InspectorControls,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import { BaseControl, PanelBody, SelectControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+
+export const TEMPLATE = [['vk-blocks/faq2-q'], ['vk-blocks/faq2-a']];
 
 export default function FAQ2Edit(props) {
 	const { attributes, setAttributes } = props;
@@ -14,8 +17,6 @@ export default function FAQ2Edit(props) {
 	});
 
 	const ALLOWED_BLOCKS = ['vk-blocks/faq2-q', 'vk-blocks/faq2-a'];
-
-	const TEMPLATE = [['vk-blocks/faq2-q'], ['vk-blocks/faq2-a']];
 
 	return (
 		<>
@@ -86,7 +87,7 @@ export default function FAQ2Edit(props) {
 				<dl className="vk_faq-body">
 					<InnerBlocks
 						allowedBlocks={ALLOWED_BLOCKS}
-						template={TEMPLATE}
+						template={getInnerBlocksTemplate(TEMPLATE)}
 						templateLock="all"
 					/>
 				</dl>

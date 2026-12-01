@@ -8,6 +8,7 @@ import {
 	InnerBlocks,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import {
 	PanelBody,
 	BaseControl,
@@ -36,6 +37,8 @@ import ResponsiveSizeControl, {
 	getMaxByUnit,
 } from '@vkblocks/components/responsive-size-control';
 import { useSelect } from '@wordpress/data';
+
+export const TEMPLATE = [['vk-blocks/slider-item']];
 
 // eslint-disable no-shadow
 export default function SliderEdit(props) {
@@ -458,7 +461,6 @@ export default function SliderEdit(props) {
 
 	const containerClass = ' vk_grid-column';
 	const ALLOWED_BLOCKS = ['vk-blocks/slider-item'];
-	const TEMPLATE = [['vk-blocks/slider-item']];
 
 	// 幅のクラス名変更
 	let alignClass = '';
@@ -1124,7 +1126,7 @@ export default function SliderEdit(props) {
 						<InnerBlocks
 							//編集画面の追加タグ用に2回目のClassを挿入
 							className={`${containerClass} row`}
-							template={TEMPLATE}
+							template={getInnerBlocksTemplate(TEMPLATE)}
 							allowedBlocks={ALLOWED_BLOCKS}
 						/>
 					</div>

@@ -1,9 +1,11 @@
 /**
- * 見出し・段落ブロックの「文字の上下を詰める」トグル
+ * Toggle for trimming text above and below in heading and paragraph blocks.
+ * Adds an item to the core Typography panel and the is-vk-trim-both class when enabled.
+ * See style.scss for the CSS implementation.
  *
+ * 見出し・段落ブロックの「文字の上下を詰める」トグル。
  * 本体の「タイポグラフィ」パネルの中に項目として足す。
- * ON にすると is-vk-trim-both クラスが付き、style.scss の text-box で
- * 行の高さによって文字の上下にできる余白（ハーフレディング）を取り除く。
+ * ON にすると is-vk-trim-both クラスが付く。詰め方は style.scss を参照。
  */
 import { __ } from '@wordpress/i18n';
 import { addFilter } from '@wordpress/hooks';

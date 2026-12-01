@@ -5,7 +5,10 @@ import {
 	InspectorControls,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import { __ } from '@wordpress/i18n';
+
+export const TEMPLATE = [['core/paragraph']];
 
 export default function FAQEdit({ attributes, setAttributes }) {
 	let massage;
@@ -21,8 +24,7 @@ export default function FAQEdit({ attributes, setAttributes }) {
 			'vk-blocks'
 		);
 	}
-	const { heading, content } = attributes;
-	const TEMPLATE = [['core/paragraph', { content }]];
+	const { heading } = attributes;
 
 	const blockProps = useBlockProps({
 		className: `vk_faq [accordion_trigger_switch]`,
@@ -44,7 +46,7 @@ export default function FAQEdit({ attributes, setAttributes }) {
 					placeholder={__('Please enter a question.', 'vk-blocks')}
 				/>
 				<dd className={`vk_faq_content`}>
-					<InnerBlocks template={TEMPLATE} />
+					<InnerBlocks template={getInnerBlocksTemplate(TEMPLATE)} />
 				</dd>
 			</dl>
 		</>

@@ -109,6 +109,40 @@ add_filter(
 	}
 );
 
+if ( ! function_exists( 'vk_blocks_is_block_type_template_supported' ) ) {
+	/**
+	 * ブロックの設定（registerBlockType() に渡す設定）で子ブロックの初期配置（template）を宣言できる WordPress かを判定する。
+	 * Checks whether WordPress supports the initial inner blocks (template) declared in the block type settings passed to registerBlockType().
+	 *
+	 * WordPress 7.2 で InnerBlocks の template の指定が非推奨になったため、JavaScript 側で渡し先を出し分けるのに使う。
+	 * ベータ版・RC 版も 7.2 として扱う。Gutenberg プラグインが有効で、その版が対応前の場合は false を返す。
+	 * WordPress 7.2 deprecated the template prop of InnerBlocks, so this is used to switch where the template is passed in JavaScript.
+	 * Beta and RC versions are also treated as 7.2. Returns false when an active Gutenberg plugin is older than the supporting version.
+	 *
+	 * @param string      $version           判定する WordPress のバージョン。空の場合は現在のバージョン。 / WordPress version to check. The current version if empty.
+	 * @param string|null $gutenberg_version 有効な Gutenberg プラグインのバージョン。空はプラグインが有効でないことを表す。null の場合は GUTENBERG_VERSION から取得する。 / Version of the active Gutenberg plugin. Empty means the plugin is not active. If null, it is taken from GUTENBERG_VERSION.
+	 * @return bool 7.2 以降（ベータ版・RC 版を含む）で、対応前の Gutenberg プラグインが有効でなければ true。 / True on 7.2 or later (including beta and RC versions) unless an older Gutenberg plugin is active.
+	 */
+	function vk_blocks_is_block_type_template_supported( $version = '', $gutenberg_version = null ) {
+		if ( '' === $version ) {
+			$version = get_bloginfo( 'version' );
+		}
+		if ( null === $gutenberg_version ) {
+			$gutenberg_version = defined( 'GUTENBERG_VERSION' ) ? (string) GUTENBERG_VERSION : '';
+		}
+
+		// Gutenberg プラグインが有効なときは、エディタはプラグイン側のものが使われる。
+		// ブロックの設定の template を読む処理は 23.8.0-rc.1 から入ったため、それより前の版では 7.2 でも子ブロックが並ばなくなる。
+		// When the Gutenberg plugin is active, its editor is used instead of the core one.
+		// Reading the template from the block type settings was added in 23.8.0-rc.1, so older versions would leave new blocks empty even on 7.2.
+		if ( '' !== $gutenberg_version && version_compare( $gutenberg_version, '23.8.0-rc.1', '<' ) ) {
+			return false;
+		}
+
+		return version_compare( $version, '7.2-alpha', '>=' );
+	}
+}
+
 /**
  * VK Blocks Assets
  */
@@ -138,12 +172,13 @@ function vk_blocks_blocks_assets() {
 		'vk-blocks-build-js',
 		'vk_blocks_params',
 		array(
-			'home_url'                    => home_url( '/' ),
-			'show_custom_css_editor_flag' => $vk_blocks_options['show_custom_css_editor_flag'],
-			'balloon_meta_lists'          => $vk_blocks_options['balloon_meta_lists'],
-			'custom_format_lists'         => $vk_blocks_options['custom_format_lists'],
-			'block_variation_lists'       => $vk_blocks_options['block_variation_lists'],
-			'has_theme_json'              => $has_theme_json,
+			'home_url'                         => home_url( '/' ),
+			'show_custom_css_editor_flag'      => $vk_blocks_options['show_custom_css_editor_flag'],
+			'balloon_meta_lists'               => $vk_blocks_options['balloon_meta_lists'],
+			'custom_format_lists'              => $vk_blocks_options['custom_format_lists'],
+			'block_variation_lists'            => $vk_blocks_options['block_variation_lists'],
+			'has_theme_json'                   => $has_theme_json,
+			'is_block_type_template_supported' => vk_blocks_is_block_type_template_supported(),
 		)
 	);
 

@@ -6,6 +6,7 @@ import {
 	JustifyContentControl,
 	BlockControls,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import {
 	PanelBody,
 	BaseControl,
@@ -18,6 +19,8 @@ import {
 } from '@wordpress/components';
 import { useEffect } from '@wordpress/element';
 import { select, dispatch } from '@wordpress/data';
+
+export const TEMPLATE = [['vk-blocks/icon'], ['vk-blocks/icon']];
 
 export default function IconOuterEdit(props) {
 	const { attributes, setAttributes, clientId } = props;
@@ -60,8 +63,6 @@ export default function IconOuterEdit(props) {
 	});
 
 	const ALLOWED_BLOCKS = ['vk-blocks/icon'];
-
-	const TEMPLATE = [['vk-blocks/icon'], ['vk-blocks/icon']];
 
 	// 空白チェック
 	const defaultIconSize = 'px' === iconSizeUnit ? 36 : 1;
@@ -252,7 +253,7 @@ export default function IconOuterEdit(props) {
 				>
 					<InnerBlocks
 						allowedBlocks={ALLOWED_BLOCKS}
-						template={TEMPLATE}
+						template={getInnerBlocksTemplate(TEMPLATE)}
 						templateLock={false}
 						orientation="horizontal"
 					/>

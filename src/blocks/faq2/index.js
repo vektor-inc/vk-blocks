@@ -4,7 +4,8 @@
 import { title, content } from '../../utils/example-data';
 import { ReactComponent as Icon } from './icon.svg';
 import deprecated from './deprecated/index';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import metadata from './block.json';
 import save from './save';
 import { __ } from '@wordpress/i18n';
@@ -72,6 +73,7 @@ export const settings = {
 			},
 		],
 	},
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	save,
 	deprecated,

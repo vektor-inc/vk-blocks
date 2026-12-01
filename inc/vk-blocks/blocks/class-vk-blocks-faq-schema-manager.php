@@ -44,9 +44,11 @@ class VK_Blocks_Faq_Schema_Manager {
 			$answers   = $doc->getElementsByTagName( 'dd' );
 
 			foreach ( $questions as $index => $question ) {
-				// HTML タグをすべて削除して1行にまとめる
-				$question_text = trim( preg_replace( "/\r|\n|\r\n|\n\n/", '', wp_strip_all_tags( $doc->saveHTML( $question ) ) ) );
-				$answer_text   = null !== $answers->item( $index ) ? trim( preg_replace( "/\r|\n|\r\n|\n\n/", '', wp_strip_all_tags( $doc->saveHTML( $answers->item( $index ) ) ) ) ) : '';
+				// Turn the question and the answer into text for the structured data.
+				// 質問と回答を、構造化データ用の文字列にする。
+				$answer        = $answers->item( $index );
+				$question_text = self::html_to_schema_text( $doc->saveHTML( $question ) );
+				$answer_text   = null !== $answer ? self::html_to_schema_text( $doc->saveHTML( $answer ) ) : '';
 
 				self::$data[] = array(
 					'@type'          => 'Question',
@@ -58,6 +60,30 @@ class VK_Blocks_Faq_Schema_Manager {
 				);
 			}
 		}
+	}
+
+	/**
+	 * Turn an HTML fragment of a question or an answer into text for the structured data.
+	 * 質問・回答の HTML の断片を、構造化データ用の文字列にする。
+	 *
+	 * Removes the tags, turns character references back into characters, and joins the lines into one.
+	 * タグを除き、文字参照を元の文字に戻して、1 行にまとめる。
+	 * The result is not escaped for HTML, so output it only through output_schema().
+	 * 戻り値は HTML 用に安全化していないため、output_schema() を通してだけ出力すること。
+	 *
+	 * @param string $html HTML fragment taken out with DOMDocument::saveHTML(). DOMDocument::saveHTML() で取り出した HTML の断片.
+	 * @return string Text for the structured data. 構造化データ用の文字列.
+	 */
+	private static function html_to_schema_text( $html ) {
+		// Turn character references (such as &amp; made on saving) back into characters, so they do not reach search engines as references.
+		// Remove the tags before decoding (the other way round, a < > written as references would also be removed as a tag).
+		// 文字参照（保存時にできる &amp; など）のまま検索エンジンに伝わらないよう、元の文字に戻す。
+		// タグを除いてから戻すこと（逆にすると、文字参照で書かれた < > までタグとして消える）。
+		$text = html_entity_decode( wp_strip_all_tags( $html ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+
+		// Join the lines into one.
+		// 改行を除いて 1 行にまとめる。
+		return trim( preg_replace( "/\r|\n|\r\n|\n\n/", '', $text ) );
 	}
 
 	/**
@@ -107,6 +133,9 @@ class VK_Blocks_Faq_Schema_Manager {
 			if ( defined( 'JSON_UNESCAPED_SLASHES' ) ) {
 				$json_options |= constant( 'JSON_UNESCAPED_SLASHES' );
 			}
+			// Do not remove JSON_HEX_TAG. It turns < and > into \u003C and \u003E, so a </script> or <!-- in a value cannot close or break the script element.
+			// JSON_HEX_TAG を外さないこと。< と > を \u003C・\u003E にして、値の中の </script> や <!-- で script 要素が閉じたり壊れたりするのを防いでいる。
+			$json_options |= JSON_HEX_TAG;
 
 			echo '<script type="application/ld+json">' . wp_json_encode( $schema_output, $json_options ) . '</script>';
 		}

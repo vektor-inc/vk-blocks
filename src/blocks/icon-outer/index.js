@@ -4,7 +4,8 @@
 import { ReactComponent as Icon } from './icon.svg';
 
 import metadata from './block.json';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import save from './save';
 
 const { name } = metadata;
@@ -24,6 +25,7 @@ export const settings = {
 			},
 		],
 	},
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	save,
 };

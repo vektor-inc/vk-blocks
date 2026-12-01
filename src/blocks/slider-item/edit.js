@@ -13,6 +13,7 @@ import {
 	InnerBlocks,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import {
 	RangeControl,
 	RadioControl,
@@ -36,6 +37,8 @@ import { sanitizeSlug } from '@vkblocks/utils/sanitizeSlug';
 import { toPresetSpacingVar } from '@vkblocks/utils/to-preset-spacing-var';
 
 const prefix = 'vk_slider_item';
+
+export const TEMPLATE = [['core/paragraph']];
 
 export default function SliderItemEdit(props) {
 	const { attributes, setAttributes, clientId } = props;
@@ -290,7 +293,7 @@ export default function SliderItemEdit(props) {
 				<div className={containerClass}>
 					<InnerBlocks
 						templateLock={false}
-						template={[['core/paragraph']]}
+						template={getInnerBlocksTemplate(TEMPLATE)}
 					/>
 				</div>
 			</div>

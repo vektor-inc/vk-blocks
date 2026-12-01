@@ -60,6 +60,10 @@ test.describe('Button font size UI a11y', () => {
 		await expect(
 			settings.getByRole('spinbutton', { name: 'Font Size' })
 		).toBeVisible();
+		// スライダーも、数値入力欄と同じ「Font Size」という名前で読み上げられること。
+		await expect(
+			settings.getByRole('slider', { name: 'Font Size' })
+		).toBeVisible();
 
 		// live region(aria-live=polite) が存在し、状態変化のアナウンスに使えること。
 		const liveRegion = settings.locator(

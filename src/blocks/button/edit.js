@@ -783,13 +783,14 @@ export default function ButtonEdit(props) {
 								/>
 								{/* スライダー。数値入力は UnitControl 側に集約するため、
 									ここでは入力欄を出さない（spinbutton の二重化を防ぐ）。
-									見出しラベルを持たないので aria-label で操作対象を明示する。
+									ラベルは視覚的に隠し、読み上げでは操作対象を明示する。
 									The slider. The numeric input lives in the UnitControl, so
 									this hides its own input field to avoid duplicate spinbuttons.
-									It has no visible label, so aria-label states its purpose. */}
+									Hide the label visually while keeping the slider named for screen readers. */}
 								<RangeControl
 									className="vk-button-font-size-control__slider"
-									aria-label={__('Font Size', 'vk-blocks')}
+									label={__('Font Size', 'vk-blocks')}
+									hideLabelFromVision
 									value={sliderFontSizeValue}
 									min={sliderFontMin}
 									max={sliderFontMax}

@@ -8,7 +8,8 @@ import { addFilter } from '@wordpress/hooks';
 
 import deprecatedHooks from './deprecated/hooks';
 import deprecated from './deprecated/save';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import metadata from './block.json';
 import save from './save';
 
@@ -18,6 +19,7 @@ export { metadata, name };
 
 export const settings = {
 	icon: <Icon />,
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	save,
 	deprecated,

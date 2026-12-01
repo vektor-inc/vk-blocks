@@ -1,7 +1,40 @@
 /* ==========================================================================
+   Trim text vertically (heading and paragraph blocks)
    文字の上下を詰める（見出し・段落ブロック）
    ========================================================================== */
 
-.is-vk-trim-both {
-	text-box: trim-both text;
+/* Adjust paragraph half-leading without depending on font ascent / descent.
+   段落はフォントの ascent / descent に依存しないハーフレディング補正
+   ========================================================================== */
+
+p.is-vk-trim-both:where(:not(.has-drop-cap)) {
+
+	&::before,
+	&::after {
+		content: "";
+		display: table;
+	}
+
+	&::before {
+		margin-block-end: calc((1em - 1lh) / 2);
+	}
+
+	&::after {
+		margin-block-start: calc((1em - 1lh) / 2);
+	}
+}
+
+/* Use text-box to preserve heading decorations and paragraph drop caps.
+   見出しの装飾用疑似要素と段落のドロップキャップを維持するため text-box で補正
+   ========================================================================== */
+// Drop-cap ::first-letter cannot coexist with the paragraph pseudo-element approach.
+// ドロップキャップの ::first-letter は段落の疑似要素方式と両立しない。
+h1.is-vk-trim-both,
+h2.is-vk-trim-both,
+h3.is-vk-trim-both,
+h4.is-vk-trim-both,
+h5.is-vk-trim-both,
+h6.is-vk-trim-both,
+p.is-vk-trim-both.has-drop-cap {
+	text-box: trim-both cap alphabetic;
 }

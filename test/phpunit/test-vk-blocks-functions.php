@@ -89,4 +89,154 @@ class VkBlocksFunctionsTest extends VK_UnitTestCase {
 
 		$this->assertSame( 1, $occurrences, 'vkBlocksSliderI18n の登録は2回呼んでも1回だけであること' );
 	}
+
+	/**
+	 * vk_blocks_is_block_type_template_supported() のテスト。
+	 * WordPress 7.2 以降（ベータ版・RC 版・開発版を含む）だけ true になることを確認する。
+	 * 引数を省略した場合は、現在の WordPress のバージョン（$wp_version）で判定することも確認する。
+	 * Gutenberg プラグインが有効で、ブロックの設定の template に対応する前の版（23.8.0-rc.1 より前）なら false になることも確認する。
+	 *
+	 * Tests vk_blocks_is_block_type_template_supported().
+	 * Verifies that it returns true only on WordPress 7.2 or later (including beta, RC and development versions),
+	 * and that the current WordPress version ($wp_version) is used when the argument is omitted.
+	 * Also verifies that it returns false when an active Gutenberg plugin is older than the supporting version (23.8.0-rc.1).
+	 */
+	public function test_vk_blocks_is_block_type_template_supported() {
+		global $wp_version;
+		$original_wp_version = $wp_version;
+
+		$test_cases = array(
+			array(
+				'test_condition_name' => '7.2 の正式版 => true',
+				'conditions'          => array( 'version' => '7.2' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 の RC 版 => true',
+				'conditions'          => array( 'version' => '7.2-RC2' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 のベータ版 => true',
+				'conditions'          => array( 'version' => '7.2-beta5' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 の開発版（trunk） => true',
+				'conditions'          => array( 'version' => '7.2-alpha-61234-src' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '境界値: 7.2-alpha => true',
+				'conditions'          => array( 'version' => '7.2-alpha' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 より後のマイナー版 7.2.1 => true',
+				'conditions'          => array( 'version' => '7.2.1' ),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.1 のマイナー版 7.1.5 => false',
+				'conditions'          => array( 'version' => '7.1.5' ),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '7.1 の RC 版 => false',
+				'conditions'          => array( 'version' => '7.1-RC1' ),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '動作要件の下限 6.6 => false',
+				'conditions'          => array( 'version' => '6.6' ),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '引数なしで現在のバージョンが 7.2-RC2 の場合 => true',
+				'conditions'          => array(
+					'version'    => '',
+					'wp_version' => '7.2-RC2',
+				),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '引数なしで現在のバージョンが 7.1.5 の場合 => false',
+				'conditions'          => array(
+					'version'    => '',
+					'wp_version' => '7.1.5',
+				),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '7.2-RC2 で Gutenberg が 23.7.2（対応前の最後の版） => false',
+				'conditions'          => array(
+					'version'           => '7.2-RC2',
+					'gutenberg_version' => '23.7.2',
+				),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '境界値: 7.2-RC2 で Gutenberg が 23.8.0-rc.1（対応した最初の版） => true',
+				'conditions'          => array(
+					'version'           => '7.2-RC2',
+					'gutenberg_version' => '23.8.0-rc.1',
+				),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 で Gutenberg が 24.2.0 => true',
+				'conditions'          => array(
+					'version'           => '7.2',
+					'gutenberg_version' => '24.2.0',
+				),
+				'expected'            => true,
+			),
+			array(
+				'test_condition_name' => '7.2 のベータ版で Gutenberg が 22.0.0 => false',
+				'conditions'          => array(
+					'version'           => '7.2-beta5',
+					'gutenberg_version' => '22.0.0',
+				),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '7.1.5 で Gutenberg が 24.2.0（本体が 7.2 未満なら Gutenberg が新しくても） => false',
+				'conditions'          => array(
+					'version'           => '7.1.5',
+					'gutenberg_version' => '24.2.0',
+				),
+				'expected'            => false,
+			),
+			array(
+				'test_condition_name' => '7.2 で Gutenberg のバージョンを渡さず、GUTENBERG_VERSION も無い場合 => true',
+				'conditions'          => array(
+					'version'           => '7.2',
+					'gutenberg_version' => null,
+				),
+				'expected'            => true,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			// GUTENBERG_VERSION を読むケースは、Gutenberg プラグインが有効でない環境でだけ確かめる / Only check the case that reads GUTENBERG_VERSION when the Gutenberg plugin is not active.
+			if ( array_key_exists( 'gutenberg_version', $case['conditions'] ) && null === $case['conditions']['gutenberg_version'] && defined( 'GUTENBERG_VERSION' ) ) {
+				continue;
+			}
+
+			// 現在のバージョンを差し替える（引数なしのケースのみ） / Override the current version (only for cases without an argument).
+			if ( isset( $case['conditions']['wp_version'] ) ) {
+				$wp_version = $case['conditions']['wp_version'];
+			}
+
+			// Gutenberg のバージョンの指定が無いケースは、プラグインが有効でない（空）として渡す / Cases without a Gutenberg version are passed as no active plugin (empty).
+			$gutenberg_version = array_key_exists( 'gutenberg_version', $case['conditions'] ) ? $case['conditions']['gutenberg_version'] : '';
+
+			$actual = vk_blocks_is_block_type_template_supported( $case['conditions']['version'], $gutenberg_version );
+
+			// 差し替えたバージョンを元に戻す / Restore the overridden version.
+			$wp_version = $original_wp_version;
+
+			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
+		}
+	}
 }

@@ -17,6 +17,7 @@ import {
 	BlockControls,
 	BlockAlignmentControl,
 } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
 import parse from 'html-react-parser';
 
 /**
@@ -28,6 +29,8 @@ import { iconLabel } from '@vkblocks/utils/icon-label';
 import { sanitizeSlug } from '@vkblocks/utils/sanitizeSlug';
 import { useEffect, useRef } from '@wordpress/element';
 import { fixBrokenUnicode } from '@vkblocks/utils/fixBrokenUnicode';
+
+export const TEMPLATE = [['core/paragraph']];
 
 export default function BorderBoxEdit(props) {
 	const { attributes, setAttributes } = props;
@@ -65,7 +68,10 @@ export default function BorderBoxEdit(props) {
 		}
 	}, [faIcon]);
 	const inner = (
-		<InnerBlocks templateLock={false} template={[['core/paragraph']]} />
+		<InnerBlocks
+			templateLock={false}
+			template={getInnerBlocksTemplate(TEMPLATE)}
+		/>
 	);
 	const title = (
 		<RichText

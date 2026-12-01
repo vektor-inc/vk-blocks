@@ -7,7 +7,8 @@ import { __ } from '@wordpress/i18n';
 import { ReactComponent as Icon } from './icon.svg';
 import { title, iconUser, content } from '@vkblocks/utils/example-data';
 import metadata from './block.json';
-import edit from './edit';
+import edit, { TEMPLATE } from './edit';
+import { getBlockTypeTemplateSettings } from '@vkblocks/utils/inner-blocks-template';
 import save from './save';
 import deprecated from './deprecated';
 
@@ -59,6 +60,7 @@ export const settings = {
 			label: __('Solid Angle iconFeature', 'vk-blocks'),
 		},
 	],
+	...getBlockTypeTemplateSettings(TEMPLATE),
 	edit,
 	save,
 	deprecated,

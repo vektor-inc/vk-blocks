@@ -1,4 +1,7 @@
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import { getInnerBlocksTemplate } from '@vkblocks/utils/inner-blocks-template';
+
+export const TEMPLATE = [['core/paragraph']];
 
 export default function FAQ2AEdit() {
 	const blockProps = useBlockProps({
@@ -6,7 +9,10 @@ export default function FAQ2AEdit() {
 	});
 	return (
 		<dd {...blockProps}>
-			<InnerBlocks templateLock={false} template={[['core/paragraph']]} />
+			<InnerBlocks
+				templateLock={false}
+				template={getInnerBlocksTemplate(TEMPLATE)}
+			/>
 		</dd>
 	);
 }

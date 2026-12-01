@@ -4,7 +4,7 @@ Donate link:
 Tags: Gutenberg,FAQ,alert
 Requires at least: 6.6
 Tested up to: 7.1
-Stable tag: 1.132.0
+Stable tag: 1.133.0
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -113,6 +113,17 @@ The parent filter displays only direct children of one hierarchical post type ex
 1. VK Blocks examples.
 
 == Changelog ==
+
+= 1.133.0 =
+[ Spec Change ][ Breadcrumb (Pro) ] Update vektor-inc/vk-breadcrumb from 0.2.9 to 0.2.11, wrapping the breadcrumb in a `nav` element with `aria-current="page"` on the current item (adds a `nav` to the HTML), and fixing "&" being output as `&amp;` in the breadcrumb structured data (JSON-LD).
+[ Bug Fix ][ Heading Block ][ Paragraph Block ] Fixed "Trim text top and bottom" increasing the space above and below text on Android and some other environments, depending on the font. Headings and paragraphs with a drop cap are now trimmed to the capital-letter height and the baseline.
+[ Bug Fix ][ Various Blocks ] Fixed a warning message that appeared in the browser console of the WordPress 7.2 block editor when using blocks that hold other blocks inside, such as Accordion, Tab and Card.
+[ Bug Fix ][ Classic FAQ ][ New FAQ ] Fixed "&" and "<" in questions and answers being passed to search engines as `&amp;` and `&lt;` in the FAQ structured data (JSON-LD).
+[ Bug Fix ][ Grid Column Card (Pro) ] Fixed an issue where a newly added Grid Column Card started with "Delete" selected for "Column header media area" and "Column footer button area" in the block editor, which did not match the "Display" setting of the items inside.
+[ Bug Fix ][ Button Block ][ Dynamic Text (Pro) ] Fixed some labels, such as the size settings of the Button block and "Custom field URL" in the link toolbar, being displayed in English in the Japanese block editor, and the "Custom Field Name" label being translated as "Custom Field Value" in Japanese.
+[ Bug Fix ][ Button Block ] Fixed an issue where screen readers could not identify the font size slider when setting a custom font size.
+[ Design Bug Fix ][ Staff (not recommended) ] Fixed the text taking up the full width with the photo shown below it when the "Load Separate Setting" (loading CSS separately for each block) is off. The text is now shown on the left and the photo on the right, as originally designed.
+[ Security Fix ] Update vektor-inc/vk-admin from 0.8.1 to 0.8.3, so that the logo and left menu of the VK Blocks settings page, and the news and banners shown on the settings page and the dashboard, are output more safely.
 
 = 1.132.0 =
 [ New Feature ][ Heading Block ][ Paragraph Block ] Added a "Trim text top and bottom" toggle to the Typography panel to remove the space above and below the text created by the line height.
