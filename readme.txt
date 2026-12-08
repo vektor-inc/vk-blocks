@@ -3,8 +3,8 @@ Contributors: vektor-inc,kurudrive,naoki0h,nc30,una9,kaorock72,rickaddison7634,m
 Donate link:
 Tags: Gutenberg,FAQ,alert
 Requires at least: 6.6
-Tested up to: 7.1
-Stable tag: 1.133.0
+Tested up to: 7.2
+Stable tag: 1.133.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -113,6 +113,15 @@ The parent filter displays only direct children of one hierarchical post type ex
 1. VK Blocks examples.
 
 == Changelog ==
+
+= 1.133.1 =
+[ Bug Fix ][ Admin Settings ] Fixed an issue where changing a setting just after opening the settings page could save the previous value instead.
+[ Bug Fix ][ Post List Block (Pro) ][ Post List Slider Block (Pro) ] Fixed an issue where Authors and Contributors could not find posts they cannot edit (such as pages or posts by other users) in "Exclude by Article", and already excluded ones were shown only by their ID.
+[ Bug Fix ][ Child Page List Block (Pro) ] Fixed an issue where Authors and Contributors could not choose a parent page because the "Parent" list showed no pages.
+[ Bug Fix ][ Page Content ] Fixed an issue where Authors and Contributors could not choose a page because the "Select Page" list showed no pages. A selected page that cannot be loaded is now shown by its ID instead of "Unspecified".
+[ Bug Fix ][ Category Badge (Pro) ] Fixed an issue where, for Authors and Contributors, the badge in the block editor appeared faded or showed a placeholder such as "(Auto)" instead of the post's categories.
+[ Design Bug Fix ][ Balloon ] Fixed an issue where the speech balloon tail border appeared black instead of matching the balloon border.
+[ Other ] Updated "Tested up to" to WordPress 7.2.
 
 = 1.133.0 =
 [ Spec Change ][ Breadcrumb (Pro) ] Update vektor-inc/vk-breadcrumb from 0.2.9 to 0.2.11, wrapping the breadcrumb in a `nav` element with `aria-current="page"` on the current item (adds a `nav` to the HTML), and fixing "&" being output as `&amp;` in the breadcrumb structured data (JSON-LD).

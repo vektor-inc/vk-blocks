@@ -296,6 +296,10 @@
 	&_content-border-true:not(.has-text-color) {
 		color: #cccccc;
 	}
+	&_content-border-true > .vk_balloon_content_after,
+	&-type-think &_content-border-true > .vk_balloon_content_before {
+		color: inherit;
+	}
 	&-position {
 		&-left{ //位置が左
 			&.vk_balloon-type-speech {

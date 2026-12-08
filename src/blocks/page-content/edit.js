@@ -33,18 +33,20 @@ const usePosts = (postType, query) => {
 	);
 };
 
+// パスワード保護の判定は content.protected を使う。password は context が edit のときしか返らないため。
+// Use content.protected for password protection: password is returned only in the edit context.
 const getPageLabel = (page) => {
 	let label = page.title.rendered;
 	if (page.status === 'private') {
 		label += ` (${__('Private', 'vk-blocks')})`;
 	}
-	if (page.password) {
+	if (page.content?.protected) {
 		label += ` (${__('Password Protected', 'vk-blocks')})`;
 	}
 	return label;
 };
 
-const getPagesSelect = (pages, currentTargetPost) => {
+const getPagesSelect = (pages, currentTargetPost, selectedPage) => {
 	const defaultSelect = [
 		{
 			label: __('Unspecified', 'vk-blocks'),
@@ -52,21 +54,43 @@ const getPagesSelect = (pages, currentTargetPost) => {
 		},
 	];
 
+	// 一覧に無い選択中のページ（非公開ページなど）を、読める場合は候補に足す。
+	// Add the selected page to the candidates when it is readable but not in the list (such as a private page).
+	const candidates = [...pages];
+	if (
+		selectedPage &&
+		!candidates.some((page) => page.id === selectedPage.id)
+	) {
+		candidates.push(selectedPage);
+	}
+
 	// 選択リストから非公開・パスワード保護のページを除外する（現在選択中のページは除く）
-	const availablePages = pages.filter(
+	const availablePages = candidates.filter(
 		(page) =>
-			(page.status === 'publish' && !page.password) ||
+			(page.status === 'publish' && !page.content?.protected) ||
 			page.id === currentTargetPost
 	);
 
 	// 利用可能なページから選択オプションを作成する
 	const pagesSelect = availablePages.map((page) => ({
 		label:
-			page.status === 'private' || page.password
+			page.status === 'private' || page.content?.protected
 				? getPageLabel(page)
 				: page.title.rendered,
 		value: page.id,
 	}));
+
+	// 読めない・取得中・削除済みの選択中ページは (#ID) で示し、選択が「Unspecified」に見えないようにする。
+	// Show an unreadable, loading or deleted selected page as (#ID) so the selection does not look like "Unspecified".
+	if (
+		currentTargetPost > 0 &&
+		!availablePages.some((page) => page.id === currentTargetPost)
+	) {
+		pagesSelect.push({
+			label: `(#${currentTargetPost})`,
+			value: currentTargetPost,
+		});
+	}
 
 	return defaultSelect.concat(pagesSelect);
 };
@@ -92,12 +116,29 @@ export default function PageContentEdit({ attributes, setAttributes }) {
 		window.open(url, `vk-page-content-edit-${TargetPost}`);
 	};
 
+	// 一覧は公開済みのページだけを view で取得する。既定の edit や status への private の指定は、edit_pages・read_private_pages 権限のない投稿者・寄稿者に REST が拒否を返し、一覧を読み込めないため。
+	// Fetch only published pages in the view context: the default edit context and a private status are rejected for authors and contributors without edit_pages and read_private_pages.
 	const pages = usePosts(
 		{ slug: 'page' },
-		{ per_page: -1, status: 'private,publish' }
+		{ per_page: -1, status: 'publish', context: 'view' }
 	);
 
-	const pagesSelect = getPagesSelect(pages, TargetPost);
+	// 選択中のページは一覧と別に取得する。一覧に入らない非公開ページを、読める利用者（管理者など）に「(Private)」付きで示すため。
+	// Fetch the selected page separately so users who can read private pages (such as administrators) see a private page, which is not in the list, with "(Private)".
+	const selectedPage = useSelect(
+		(select) =>
+			TargetPost > 0
+				? select('core').getEntityRecord(
+						'postType',
+						'page',
+						TargetPost,
+						{ context: 'view' }
+					)
+				: null,
+		[TargetPost]
+	);
+
+	const pagesSelect = getPagesSelect(pages, TargetPost, selectedPage);
 
 	let editContent;
 	if (TargetPost === -1) {

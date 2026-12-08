@@ -7,6 +7,7 @@ import {
 	useState,
 	createContext,
 	useEffect,
+	useRef,
 } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import 'regenerator-runtime/runtime';
@@ -45,10 +46,15 @@ export default function VKBlocksAdmin() {
 		const { getOptions } = select(STORE_NAME);
 		return getOptions().vkBlocksOption;
 	}, []);
+	const previousStoreOptions = useRef();
 
 	useEffect(() => {
-		setVkBlocksOption(storeOptions);
-	}, [storeOptions]);
+		// 取得中に変更した値を、遅れて届く保存済み設定で上書きしない。
+		if (storeOptions !== previousStoreOptions.current && !isChanged) {
+			setVkBlocksOption(storeOptions);
+		}
+		previousStoreOptions.current = storeOptions;
+	}, [storeOptions, isChanged]);
 
 	const optionChanged = (value) => {
 		setVkBlocksOption(value);

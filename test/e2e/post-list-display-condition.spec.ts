@@ -1,4 +1,5 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { createAuthor, loginAs, cleanUp } from './utils/author';
 
 /**
  * 投稿リスト / 投稿リストスライダーブロックの「表示条件」パネルにある
@@ -445,92 +446,89 @@ test.describe('Post list parent candidate states', () => {
 	}
 });
 
-// 投稿者（edit_pages 権限なし）でも親の候補を読み込めることを、実際のRESTで確認する。
-// Verify with the real REST API that authors without edit_pages can load parent candidates.
-test.describe('Post list parent filter for authors', () => {
-	const AUTHOR_PASSWORD = 'password';
-
-	// テストごとに一意の投稿者を作る。
-	// Create a unique author for each test.
-	const createAuthor = async (requestUtils, suffix) => {
-		const username = `author3121${suffix}`;
-		const author = await requestUtils.createUser({
-			username,
-			email: `${username}@example.com`,
-			password: AUTHOR_PASSWORD,
-			roles: ['author'],
-		});
-		// 作ったばかりのユーザーはエディタの設定が未保存のため、エディタを開くと
-		// 「Welcome to the editor」のウェルカムガイド（モーダル）が少し遅れて出る。
-		// モーダルが出ている間は背後の画面が操作対象から外れ、サイドバーのボタンなどが
-		// 見つからなくなる（結果がタイミングで揺れる）。admin.createNewPost() の既定の
-		// 非表示処理は、ユーザー設定の読み込みと競合して間に合わないことがあるため、
-		// 投稿者を作った時点でウェルカムガイドを出さない設定を保存しておく。
-		// A freshly created user has no saved editor preferences, so the "Welcome to the
-		// editor" guide modal opens shortly after the editor loads and hides the rest of the page
-		// from role queries. admin.createNewPost() hides it too, but loses the race against the
-		// user preferences loading, so save "no welcome guide" when the author is created.
-		await requestUtils.rest({
-			path: `/wp/v2/users/${author.id}`,
-			method: 'POST',
-			data: {
-				meta: {
-					persisted_preferences: {
-						'core/edit-post': { welcomeGuide: false },
-						'core/edit-site': { welcomeGuide: false },
-						_modified: new Date().toISOString(),
-					},
-				},
-			},
-		});
-		return { ...author, username };
-	};
-
-	// ブラウザのログインを、作った投稿者に切り替える。
-	// Switch the browser login to the created author.
-	const loginAs = async (page, username) => {
-		await page.context().clearCookies();
-		await page.goto('/wp-login.php');
-		// ログイン画面の自動フォーカスで入力先がずれないよう、入力値を確かめてから送信する。
-		// Confirm the field values before submitting, as the login page autofocus can shift the input target.
-		const userLogin = page.locator('#user_login');
-		const userPass = page.locator('#user_pass');
-		await expect(async () => {
-			await userLogin.fill(username);
-			await userPass.fill(AUTHOR_PASSWORD);
-			await expect(userLogin).toHaveValue(username, { timeout: 500 });
-			await expect(userPass).toHaveValue(AUTHOR_PASSWORD, {
-				timeout: 500,
-			});
-		}).toPass();
-		await page.getByRole('button', { name: 'Log In' }).click();
-		await page.locator('#wpadminbar').waitFor({ state: 'visible' });
-	};
-
-	// 後片付け: 先にページを閉じ、削除後の投稿者による設定保存（POST /wp/v2/users/me の 500）を防ぐ。
-	// Cleanup: close the page first to prevent the deleted author's preference save (500 on POST /wp/v2/users/me).
-	// 作った投稿者とページだけを削除し、投稿者の投稿は管理者へ移す。
-	// Delete only the created author and page, reassigning the author's posts to the admin.
-	const cleanUp = async (page, requestUtils, author, pageId) => {
-		await page.close();
-		if (author) {
-			const admin = await requestUtils.rest({ path: '/wp/v2/users/me' });
-			await requestUtils.rest({
-				path: `/wp/v2/users/${author.id}`,
-				method: 'DELETE',
-				params: { force: true, reassign: admin.id },
-			});
-		}
-		if (pageId) {
-			await requestUtils.rest({
-				path: `/wp/v2/pages/${pageId}`,
-				method: 'DELETE',
-				params: { force: true },
-			});
-		}
-	};
-
+// 投稿者（edit_pages 権限なし）でも親と「記事で除外」の候補を読み込めることを、実際のRESTで確認する。
+// Verify with the real REST API that authors without edit_pages can load parent and "Exclude by Article" candidates.
+test.describe('Post list candidates for authors', () => {
 	for (const block of TARGET_BLOCKS) {
+		test(`${block.label}: 投稿者でも「記事で除外」で固定ページを検索して選べる`, async ({
+			admin,
+			editor,
+			page,
+			requestUtils,
+		}) => {
+			const suffix = `x${block.name.replace(/\W/g, '')}${Date.now()}`;
+			const searchWord = 'Author exclusion 3236';
+			const pageTitle = `${searchWord} ${suffix}`;
+			let targetPage;
+			let author;
+			try {
+				// 管理者として公開済みの固定ページと投稿者を用意し、投稿者でログインする。
+				// As the admin, prepare a published page and an author, then log in as the author.
+				targetPage = await requestUtils.createPage({
+					title: pageTitle,
+					status: 'publish',
+				});
+				const tokenLabel = `${pageTitle} (#${targetPage.id})`;
+				author = await createAuthor(requestUtils, suffix);
+				await loginAs(page, author.username);
+
+				// 投稿者で新規投稿を開き、固定ページだけを対象にしたブロックを入れる。
+				// Open a new post as the author and insert the block targeting only pages.
+				await admin.createNewPost();
+				await editor.insertBlock({
+					name: block.name,
+					attributes: { isCheckedPostType: '["page"]' },
+				});
+				await editor.openDocumentSettingsSidebar();
+				await page
+					.getByRole('button', { name: 'Display conditions' })
+					.click();
+				const exclusion = page.getByRole('combobox', {
+					name: 'Exclude by Article',
+				});
+
+				// 題名の一部で検索すると「{題名} (#ID)」の候補が出る。
+				// Searching by part of the title shows the "{title} (#ID)" option.
+				await exclusion.fill(searchWord);
+				const option = page.getByRole('option', {
+					name: tokenLabel,
+					exact: true,
+				});
+				await expect(option).toBeVisible();
+
+				// 候補を選ぶと、保存済みIDのタイトル取得（include 指定）が拒否されずに返る。
+				// 候補の一覧からもタイトルが引けるため、表示だけでなく取得の応答そのものを確かめる。
+				// Selecting the option fetches the title of the saved ID (with include) without being rejected.
+				// The title can also come from the suggestions, so check the response itself, not only the label.
+				const selectedResponse = page.waitForResponse((response) => {
+					const url = decodeURIComponent(response.url());
+					return (
+						url.includes('/wp/v2/pages') &&
+						url.includes(`include[0]=${targetPage.id}`)
+					);
+				});
+				await option.click();
+				expect((await selectedResponse).status()).toBe(200);
+
+				// exclusionPosts にIDが入り、選んだ記事が「{題名} (#ID)」で表示される。
+				// exclusionPosts holds the ID and the selected item is shown as "{title} (#ID)".
+				await expect
+					.poll(
+						async () =>
+							(await editor.getBlocks())[0].attributes
+								.exclusionPosts
+					)
+					.toBe(JSON.stringify([targetPage.id]));
+				await expect(
+					page.getByText(tokenLabel, { exact: true })
+				).toBeVisible();
+			} finally {
+				await cleanUp(page, requestUtils, author, {
+					pageIds: [targetPage?.id],
+				});
+			}
+		});
+
 		test(`${block.label}: 投稿者でも公開済みの親候補を選べる`, async ({
 			admin,
 			editor,
@@ -591,7 +589,9 @@ test.describe('Post list parent filter for authors', () => {
 					)
 					.toBe(parentPage.id);
 			} finally {
-				await cleanUp(page, requestUtils, author, parentPage?.id);
+				await cleanUp(page, requestUtils, author, {
+					pageIds: [parentPage?.id],
+				});
 			}
 		});
 
@@ -653,7 +653,9 @@ test.describe('Post list parent filter for authors', () => {
 					(await editor.getBlocks())[0].attributes.postParent
 				).toBe(privatePage.id);
 			} finally {
-				await cleanUp(page, requestUtils, author, privatePage?.id);
+				await cleanUp(page, requestUtils, author, {
+					pageIds: [privatePage?.id],
+				});
 			}
 		});
 	}

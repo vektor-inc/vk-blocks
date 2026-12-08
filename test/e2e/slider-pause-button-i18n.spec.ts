@@ -364,8 +364,25 @@ const getSavedContent = async (
 	requestUtils: RequestUtils,
 	postId: number
 ): Promise<string> => {
+	// `context=edit` は `path` に書かず `params` で渡す。
+	// requestUtils.rest() は `rootURL + path` を単純連結するだけで、パーマリンクがプレーンな
+	// 環境では rootURL が `.../index.php?rest_route=/` になる。`path` にクエリ文字列を書くと
+	// `rest_route=/wp/v2/posts/150?context=edit` のように rest_route の値の中へ入り、
+	// 存在しないルートとして `rest_no_route`（404）になる。rootURL は globalSetup が
+	// 実行開始時点のパーマリンクで発見して保存するため、環境がプレーンのまま全件実行を
+	// 始めると、後から別スペックが「投稿名」へ変えても取得済みの rootURL はプレーンのまま
+	// （単独で再実行して直前の状態が「投稿名」だと通る、という実行順依存に見えていた）。
+	// `params` は Playwright の fetch() が本物のクエリとして付けるので、どちらの環境でも通る。
+	// Pass `context=edit` through `params`, never inside `path`.
+	// requestUtils.rest() only concatenates `rootURL + path`; on plain permalinks the root
+	// is `.../index.php?rest_route=/`, so a query string in `path` ends up inside the
+	// rest_route value and matches no route (`rest_no_route`, 404). The root is discovered
+	// by globalSetup under the permalink structure at the start of the run and stored, so a
+	// run that starts on plain permalinks keeps the plain root even after another spec
+	// switches the site to "Post name".
 	const post = await requestUtils.rest({
-		path: `/wp/v2/posts/${postId}?context=edit`,
+		path: `/wp/v2/posts/${postId}`,
+		params: { context: 'edit' },
 	});
 	return post.content.raw as string;
 };

@@ -48,6 +48,8 @@ export function PostExclusionControl({
 	}, [selectedPostTypes]);
 
 	// 検索キーワードに一致する投稿（候補表示用）/ Posts matching the search keyword ( for suggestions ).
+	// context は view にする。既定の edit では、その投稿タイプの編集権限（固定ページなら edit_pages）のない投稿者・寄稿者に REST が拒否を返し、候補を読み込めないため。
+	// Use the view context: the default edit context is rejected for authors and contributors without the edit capability of the post type (edit_pages for pages).
 	const suggestionPosts = useSelect(
 		(select) => {
 			const { getEntityRecords } = select('core');
@@ -57,6 +59,7 @@ export function PostExclusionControl({
 					per_page: 20,
 					search: search || undefined,
 					_fields: 'id,title',
+					context: 'view',
 				});
 				if (records) {
 					results = results.concat(records);
@@ -84,12 +87,15 @@ export function PostExclusionControl({
 			for (let i = 0; i < selectedIds.length; i += chunkSize) {
 				idChunks.push(selectedIds.slice(i, i + chunkSize));
 			}
+			// 候補の取得と同じ理由で context は view にする。
+			// Use the view context for the same reason as the suggestions.
 			postTypes.forEach((postType) => {
 				idChunks.forEach((chunk) => {
 					const records = getEntityRecords('postType', postType, {
 						per_page: chunk.length,
 						include: chunk,
 						_fields: 'id,title',
+						context: 'view',
 					});
 					if (records) {
 						results = results.concat(records);
