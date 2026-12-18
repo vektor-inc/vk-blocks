@@ -114,6 +114,8 @@ The parent filter displays only direct children of one hierarchical post type ex
 
 == Changelog ==
 
+[ Spec Change ][ Slider Block ][ Post List Slider Block (Pro) ] Update Swiper on the front end from 14.0.6 to 14.5.0 (vektor-inc/vk-swiper 0.4.1 to 0.4.3).
+
 = 1.133.1 =
 [ Bug Fix ][ Admin Settings ] Fixed an issue where changing a setting just after opening the settings page could save the previous value instead.
 [ Bug Fix ][ Post List Block (Pro) ][ Post List Slider Block (Pro) ] Fixed an issue where Authors and Contributors could not find posts they cannot edit (such as pages or posts by other users) in "Exclude by Article", and already excluded ones were shown only by their ID.
