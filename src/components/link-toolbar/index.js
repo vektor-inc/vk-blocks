@@ -10,9 +10,22 @@ import {
 } from '@wordpress/components';
 import { URLInput } from '@wordpress/block-editor';
 import { __, sprintf } from '@wordpress/i18n';
-import { link, linkOff, keyboardReturn, globe, copy } from '@wordpress/icons';
+import {
+	link,
+	linkOff,
+	keyboardReturn,
+	globe,
+	copy,
+	caution,
+	Icon,
+} from '@wordpress/icons';
 
 import { formatLinkUrl } from './format-link-url';
+import { useLinkTargetName } from './link-target-name';
+import {
+	useProtectedMetaKeyNotice,
+	getProtectedMetaKeyNotice,
+} from '@vkblocks/utils/protected-meta-key';
 
 // コアの LinkControl と同じ __preview 系クラス・構造に合わせる（WP仕様に準拠）
 const LinkPreview = ({
@@ -115,6 +128,14 @@ const LinkToolbar = (props) => {
 	const [isSnackbarVisible, setSnackbarVisible] = useState(false);
 	const [isSubmitDisabled, setSubmitDisabled] = useState(true);
 	const [ariaMessage, setAriaMessage] = useState('');
+	// カスタムフィールド名が内部用（公開ページで使えない）か。入力中に切り替わったときは注意書きを読み上げる。
+	// 名前の入力欄を出すモード（リンク先がカスタムフィールド）の間だけ、問い合わせと読み上げをする
+	// Whether the custom field name is internal ( cannot be used on the public page ). The notice is announced when typing turns it internal.
+	// Asks and announces only while the mode that shows the name input ( link to the custom field ) is on.
+	const isProtectedCustomField = useProtectedMetaKeyNotice(
+		customFieldName,
+		!!linkToCustomField && typeof setCustomFieldName === 'function'
+	);
 
 	useEffect(() => {
 		if (linkUrl) {
@@ -209,6 +230,65 @@ const LinkToolbar = (props) => {
 	const isCustomFieldMode = !!linkToCustomField;
 	// 動的リンク（投稿リンク or カスタムフィールドURL）モードでは生URL入力・プレビューを出さない。
 	const isDynamicMode = isLinkToPostMode || isCustomFieldMode;
+	// 説明欄と補足は、説明を持つブロックで、動的リンクでないときに出す（URL が空でも補足を出す）。
+	const showDescriptionField =
+		!isDynamicMode &&
+		linkDescription !== undefined &&
+		typeof setLinkDescription === 'function';
+	const isDescriptionEmpty = !linkDescription?.trim();
+	// 名前を確かめるのは、説明が空で URL があるときだけ。
+	const shouldResolveName =
+		showDescriptionField && isDescriptionEmpty && !!linkUrl?.trim();
+	const targetName = useLinkTargetName(
+		linkUrl,
+		shouldResolveName,
+		window.vk_blocks_params?.home_url
+	);
+	const needsDescription = shouldResolveName && targetName?.name === null;
+	const descriptionHelp = (
+		<>
+			{needsDescription && (
+				<span className="vk-block-editor-link-description-warning">
+					<Icon icon={caution} size={16} aria-hidden="true" />
+					{__('Not entered yet.', 'vk-blocks')}
+				</span>
+			)}
+			<span className="vk-block-editor-link-description-help">
+				{__(
+					'Screen readers read this text as the name of the link.',
+					'vk-blocks'
+				)}
+			</span>
+			{targetName?.name && isDescriptionEmpty ? (
+				<>
+					<span className="vk-block-editor-link-description-help">
+						{sprintf(
+							/* translators: %s: Title of the linked post or page. */
+							__(
+								'If this is left blank, screen readers read the title of the linked page, “%s”.',
+								'vk-blocks'
+							),
+							targetName.name
+						)}
+					</span>
+					<span className="vk-block-editor-link-description-help">
+						{__(
+							'If the title alone cannot tell this link apart, such as when several links go to the same page, enter a name.',
+							'vk-blocks'
+						)}
+					</span>
+				</>
+			) : (
+				<span className="vk-block-editor-link-description-help">
+					{__(
+						'Enter words that tell where the link goes (e.g. About us).',
+						'vk-blocks'
+					)}
+				</span>
+			)}
+		</>
+	);
+
 	// ラジオの現在値（排他）。customField を最優先で判定する。
 	let currentDestination = 'url';
 	if (isCustomFieldMode) {
@@ -321,18 +401,26 @@ const LinkToolbar = (props) => {
 							onToggle();
 						}
 					};
+					// 開いている間のボタンは、押すとリンクを解除する。名前は「Unlink」のままにし、点も付けない（注意はポップオーバーの中に出る）。
+					const showMissingDescription = needsDescription && !isOpen;
+					let buttonLabel = isOpen
+						? __('Unlink', 'vk-blocks')
+						: __('Input Link URL', 'vk-blocks');
+					if (showMissingDescription) {
+						buttonLabel = __(
+							'Input Link URL (link description not entered)',
+							'vk-blocks'
+						);
+					}
+
 					return (
 						<ToolbarButton
 							aria-expanded={isOpen}
 							icon={isOpen ? linkOff : link}
 							isActive={hasLink}
-							label={
-								isOpen
-									? __('Unlink', 'vk-blocks')
-									: __('Input Link URL', 'vk-blocks')
-							}
+							label={buttonLabel}
 							onClick={setLink}
-							className={`vk-block-editor-link-toolbar-button ${hasLink ? 'is-pressed' : ''}`}
+							className={`vk-block-editor-link-toolbar-button ${hasLink ? 'is-pressed' : ''} ${showMissingDescription ? 'has-missing-description' : ''}`}
 						/>
 					);
 				}}
@@ -392,10 +480,15 @@ const LinkToolbar = (props) => {
 										onChange={(value) =>
 											setCustomFieldName(value)
 										}
-										help={__(
-											'The link points to the URL stored in this custom field of each post.',
-											'vk-blocks'
-										)}
+										help={
+											// 内部用の名前のときは、説明を注意書きに差し替える / For an internal name, replace the help with the notice.
+											isProtectedCustomField
+												? getProtectedMetaKeyNotice()
+												: __(
+														'The link points to the URL stored in this custom field of each post.',
+														'vk-blocks'
+													)
+										}
 									/>
 								</div>
 							)}
@@ -436,6 +529,21 @@ const LinkToolbar = (props) => {
 											disabled={isSubmitDisabled}
 										/>
 									</div>
+								</div>
+							)}
+							{showDescriptionField && (
+								<div className="vk-block-editor-link-toolbar-section vk-block-editor-link-toolbar-section-description">
+									<TextControl
+										label={__(
+											'Accessibility link description',
+											'vk-blocks'
+										)}
+										help={descriptionHelp}
+										value={linkDescription}
+										onChange={(value) =>
+											setLinkDescription(value)
+										}
+									/>
 								</div>
 							)}
 							<div className="vk-block-editor-link-toolbar-section vk-block-editor-link-toolbar-section-options">
@@ -486,22 +594,6 @@ const LinkToolbar = (props) => {
 										</>
 									)}
 							</div>
-							{!isDynamicMode &&
-								linkDescription !== undefined &&
-								typeof setLinkDescription === 'function' && (
-									<div className="vk-block-editor-link-toolbar-section vk-block-editor-link-toolbar-section-description">
-										<TextControl
-											label={__(
-												'Accessibility link description',
-												'vk-blocks'
-											)}
-											value={linkDescription}
-											onChange={(value) =>
-												setLinkDescription(value)
-											}
-										/>
-									</div>
-								)}
 						</form>
 					</div>
 				)}

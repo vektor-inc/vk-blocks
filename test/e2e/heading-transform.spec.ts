@@ -93,8 +93,9 @@ test.describe('Block', () => {
 
 		// 変換内容
 		// wp-elements-N の N は Style Engine が発行する連番で、テスト前の状態に依存して変動するため正規表現で吸収する
+		// is-movable-multi-selected は WordPress 7.2 から複数選択中のブロックに付くクラスで、7.1 以前には付かないため任意にする
 		await expect(editor.canvas.locator('.wp-block-heading')).toHaveClass(
-			/^block-editor-rich-text__editable block-editor-block-list__block wp-block is-multi-selected wp-elements-\d+ has-accent-1-color has-text-color wp-block-heading rich-text$/
+			/^block-editor-rich-text__editable block-editor-block-list__block wp-block is-multi-selected (?:is-movable-multi-selected )?wp-elements-\d+ has-accent-1-color has-text-color wp-block-heading rich-text$/
 		);
 		await expect(editor.canvas.locator('.wp-block-heading')).toHaveCSS(
 			'margin-bottom',

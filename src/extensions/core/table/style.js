@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { __ } from '@wordpress/i18n';
 import { addFilter } from '@wordpress/hooks';
 import { PanelBody, ToggleControl, SelectControl } from '@wordpress/components';
@@ -13,6 +13,11 @@ import HorizontalScrollControls, {
  * Internal dependencies
  */
 import { VkPanelIcon } from '@vkblocks/components/vk-icon';
+import TableHeaderColumnControl from './header-column-control';
+import {
+	isFirstColumnRowHeader,
+	isStickyFirstColumnActive,
+} from './first-column';
 
 const isValidBlockType = (name) => {
 	const validBlockTypes = ['core/table'];
@@ -62,6 +67,10 @@ export const addAttribute = (settings) => {
 				type: 'string',
 				default: 'table-cell-vertical-mobile',
 			},
+			stickyFirstColumn: {
+				type: 'boolean',
+				default: false,
+			},
 			...scrollbarAttributes,
 		};
 	}
@@ -89,7 +98,19 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 			scrollbarVisible,
 			scrollbarColor,
 			scrollbarTrackColor,
+			stickyFirstColumn,
+			body,
 		} = attributes;
+
+		// 先頭の列が各行の見出しになっているか（本体が変わったときだけ判定し直す）
+		const isRowHeader = useMemo(() => isFirstColumnRowHeader(body), [body]);
+
+		// 先頭の列の固定が効いているか（横スクロールと見出し列の両方が ON のときだけ効く）
+		const isStickyActive = isStickyFirstColumnActive({
+			scrollable,
+			stickyFirstColumn,
+			isRowHeader,
+		});
 
 		const blockProps = useBlockProps({
 			className:
@@ -121,6 +142,7 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 			...(cellVertical && {
 				'data-cell-vertical-breakpoint': cellVerticalBreakpoint,
 			}),
+			...(isStickyActive && { 'data-sticky-first-column': 'true' }),
 		});
 
 		// スクロール可能トグル変更のハンドル
@@ -134,6 +156,7 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 					scrollbarVisible: true,
 					scrollbarColor: '',
 					scrollbarTrackColor: '',
+					stickyFirstColumn: false,
 				});
 			}
 		};
@@ -246,6 +269,13 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 							cellVerticalBreakpoint
 						);
 					}
+					// 先頭の列の固定
+					if (isStickyActive) {
+						table.setAttribute('data-sticky-first-column', 'true');
+					} else {
+						table.removeAttribute('data-sticky-first-column');
+					}
+
 					// scrollbar visibility
 					if (scrollbarVisible === false) {
 						table.setAttribute('data-scrollbar-visible', 'false');
@@ -302,6 +332,7 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 			iconOutputRight,
 			cellVertical,
 			cellVerticalBreakpoint,
+			isStickyActive,
 			scrollbarVisible,
 			scrollbarColor,
 			scrollbarTrackColor,
@@ -432,6 +463,13 @@ export const addBlockControl = createHigherOrderComponent((BlockEdit) => {
 								</>
 							)}
 						</PanelBody>
+						<TableHeaderColumnControl
+							body={body}
+							isRowHeader={isRowHeader}
+							scrollable={scrollable}
+							stickyFirstColumn={stickyFirstColumn}
+							setAttributes={setAttributes}
+						/>
 					</InspectorControls>
 				</>
 			);
@@ -451,6 +489,17 @@ const addExtraProps = (saveElementProps, blockType, attributes) => {
 				`${saveElementProps.className || ''} is-style-vk-table-scrollable`.trim();
 			saveElementProps['data-scroll-breakpoint'] =
 				attributes.scrollBreakpoint;
+
+			// 先頭の列の固定が効いているときだけ印を付ける
+			if (
+				isStickyFirstColumnActive({
+					scrollable: attributes.scrollable,
+					stickyFirstColumn: attributes.stickyFirstColumn,
+					isRowHeader: isFirstColumnRowHeader(attributes.body),
+				})
+			) {
+				saveElementProps['data-sticky-first-column'] = 'true';
+			}
 		}
 
 		// cellVerticalがtrueの場合にcellVerticalBreakpointを設定

@@ -17,6 +17,7 @@ require_once __DIR__ . '/utils/hex-to-rgba.php';
 require_once __DIR__ . '/utils/color-slug-to-color-code.php';
 require_once __DIR__ . '/utils/array-merge.php';
 require_once __DIR__ . '/utils/minify-css.php';
+require_once __DIR__ . '/utils/viewable.php';
 require_once __DIR__ . '/extensions/core/heading.php';
 require_once __DIR__ . '/extensions/core/image.php';
 require_once __DIR__ . '/extensions/core/list.php';
@@ -29,6 +30,7 @@ require_once __DIR__ . '/style/hidden-extension.php';
 require_once __DIR__ . '/style/common-margin.php';
 require_once __DIR__ . '/view/responsive-br.php';
 require_once __DIR__ . '/view/slider-pause-button-label.php';
+require_once __DIR__ . '/view/link-screen-reader-text.php';
 require_once __DIR__ . '/view/class-vk-blocks-postlist.php';
 require_once __DIR__ . '/view/class-vk-blocks-scrollhintrenderer.php';
 VK_Blocks_ScrollHintRenderer::init();
@@ -58,6 +60,7 @@ require_once __DIR__ . '/admin/admin.php';
 require_once __DIR__ . '/init.php';
 require_once __DIR__ . '/blocks.php';
 require_once __DIR__ . '/App/RestAPI/BlockMeta/class-vk-blocks-entrypoint.php';
+require_once __DIR__ . '/App/RestAPI/class-vk-blocks-link-target-name-rest.php';
 new Vk_Blocks_EntryPoint();
 
 // ブロック関連の処理

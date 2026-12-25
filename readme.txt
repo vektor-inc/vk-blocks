@@ -4,7 +4,7 @@ Donate link:
 Tags: Gutenberg,FAQ,alert
 Requires at least: 6.6
 Tested up to: 7.2
-Stable tag: 1.133.1
+Stable tag: 1.134.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -114,7 +114,27 @@ The parent filter displays only direct children of one hierarchical post type ex
 
 == Changelog ==
 
-[ Spec Change ][ Slider Block ][ Post List Slider Block (Pro) ] Update Swiper on the front end from 14.0.6 to 14.5.0 (vektor-inc/vk-swiper 0.4.1 to 0.4.3).
+= 1.134.1 =
+[ Bug Fix ][ Icon Block ] Fixed an issue in the free version where the notice shown after pasting a color to the icons in an Icon Outer block was not translated.
+
+= 1.134.0 =
+[ New Feature ][ Table ] Added a "Use the first column as row headers" switch to the new "Table Header Column" panel. Screen readers can then tell which row each cell belongs to.
+[ New Feature ][ Table ] Added a "Freeze the first column" switch that keeps the first column in place on the left while the table is scrolled horizontally.
+[ New Feature ][ Dynamic Text (Pro) ] Added "Excerpt" to the display elements. It can show the full excerpt and keep the line breaks you entered, or limit it to a set length.
+[ New Feature ][ Excerpt ] Added a panel with a "Convert to Dynamic Text" button to the Excerpt block settings (Pro only), so the full excerpt and its line breaks can be shown.
+[ Spec Change ][ Group ][ Cover ][ Column ][ Icon ][ Outer (Pro) ][ Slider Item ][ Grid Column Item (Pro) ] Screen readers announce the destination name for links to the front page, published posts, pages, custom posts, and category, tag, custom taxonomy, or post type archives on this site when the link description is empty; other links keep their existing label.
+[ Spec Change ][ Group ][ Cover ][ Column ][ Icon ][ Outer (Pro) ][ Slider Item ][ Grid Column Item (Pro) ] Moved the link description field directly below the URL field, showing the destination name when blank or prompting for a description when no name is available.
+[ Spec Change ] Update Plugin Update Checker, the library used for Pro update notifications, from 5.7 to 6.0. Appearance and settings are unchanged.
+[ Spec Change ][ Slider Block ][ Post List Slider Block (Pro) ] Update vektor-inc/vk-swiper from 0.4.1 to 0.4.3, updating Swiper used on the front end from 14.0.6 to 14.5.0.
+[ Bug Fix ][ Classic FAQ ][ New FAQ ] Fixed an issue where screen readers announced every question in an accordion FAQ as "Question" instead of the question text.
+[ Bug Fix ] Prevented post content from being cleared when style cleanup encounters a regular expression error.
+[ Bug Fix ][ Admin Settings ] Fixed an error shown in the browser console when opening the VK Blocks settings page.
+[ Bug Fix ][ Table ] Fixed missing or extra dividing lines in the "Cell Vertical" layout when a row contains both header cells and normal cells.
+[ Bug Fix ][ Slider Block ][ Post List Slider Block (Pro) ] Update vektor-inc/vk-swiper from 0.4.3 to 0.5.0, fixing an issue where an older Swiper bundled by another active Vektor product could be loaded instead of the newest one.
+[ Bug Fix ][ Page Content ] Prevented recursive page references from rendering indefinitely.
+[ Bug Fix ][ Blog Card (Pro) ] Fixed pages with many blog cards loading slowly each time the saved link data expired. Linked sites are now fetched within a time and count limit while a page is shown, and fetches over the limit run in the background; a card fetched for the first time may show only its URL until the next view.
+[ Bug Fix ][ Blog Card (Pro) ] Fixed linked featured images and site logos having no alternative text, so screen readers could not tell where the link goes.
+[ Security Fix ][ Post List Block (Pro) ][ Post List Slider Block (Pro) ][ Select Post List Block (Pro) ][ Child Page List Block (Pro) ][ Taxonomy Block (Pro) ][ Category Badge Block (Pro) ][ Dynamic Text Block (Pro) ][ Button Block ] Added conditions for the post types, taxonomies and custom fields that can be displayed. Use the `vk_blocks_is_post_type_viewable`, `vk_blocks_is_taxonomy_viewable` and `vk_blocks_is_post_meta_key_viewable` filters to change them.
 
 = 1.133.1 =
 [ Bug Fix ][ Admin Settings ] Fixed an issue where changing a setting just after opening the settings page could save the previous value instead.

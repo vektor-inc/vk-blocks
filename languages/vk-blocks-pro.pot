@@ -5135,6 +5135,11 @@ msgstr ""
 msgid "Post not found, not public, or password protected"
 msgstr ""
 
+#. translators: %1$s: page title
+#: src/blocks/page-content/index.php:102
+msgid "\"%1$s\" cannot be displayed here because it would be displayed inside itself. Select a different page in the Page Content block."
+msgstr ""
+
 #: dist/vk-blocks-pro/inc/vk-blocks/build/blocks/_pro/archive-list/index.php:87
 #: inc/vk-blocks/build/blocks/_pro/archive-list/index.php:87
 #: src/blocks/_pro/archive-list/index.php:87
@@ -6467,4 +6472,200 @@ msgstr ""
 
 #: src/extensions/common/text-box-trim/index.js
 msgid "Removes the space above and below the text created by the line height (half-leading)."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Table Header Column"
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Use the first column as row headers"
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Use this when the first column lists the name of each row."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Screen readers can then tell which row each cell belongs to."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Freeze the first column"
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "The first column stays in place while scrolling."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "The frozen column uses the table background color (white if none is set)."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Some rows do not have a header in the first column."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Make the first cell of every row a header"
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+#. %s: name of the "Table Horizontal Scroll" panel
+msgid "To freeze the first column, also turn on \"%s\"."
+msgstr ""
+
+#: src/extensions/core/table/header-column-control.js
+#. %s: name of the "Table Horizontal Scroll" panel
+msgid "Turn this on together with \"%s\" to freeze the first column."
+msgstr ""
+
+#: src/components/link-toolbar/index.js
+msgid "Screen readers read this text as the name of the link."
+msgstr ""
+
+#. translators: %s: Title of the linked post or page.
+#, javascript-format
+#: src/components/link-toolbar/index.js
+msgid "If this is left blank, screen readers read the title of the linked page, “%s”."
+msgstr ""
+
+#: src/components/link-toolbar/index.js
+msgid "If the title alone cannot tell this link apart, such as when several links go to the same page, enter a name."
+msgstr ""
+
+#: src/components/link-toolbar/index.js
+msgid "Enter words that tell where the link goes (e.g. About us)."
+msgstr ""
+
+#: src/components/link-toolbar/index.js
+msgid "Not entered yet."
+msgstr ""
+
+#: src/components/link-toolbar/index.js
+msgid "Input Link URL (link description not entered)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Excerpt (full text, with line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Excerpt (full text, without line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of words.
+msgid "Excerpt (up to %d words, with line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of words.
+msgid "Excerpt (up to %d words, without line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of characters.
+msgid "Excerpt (up to %d characters, with line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of characters.
+msgid "Excerpt (up to %d characters, without line breaks)"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Save the post to reflect the changes."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Posts without an excerpt show one generated automatically from the beginning of the content."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "The editor shows a placeholder."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "You can check the excerpt of each post in the preview."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Reflect line breaks"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Text breaks to a new line where you pressed Enter in the excerpt field."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Limit the number of words"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Limit the number of characters"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "When off, the full excerpt is shown."
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Maximum number of words"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Maximum number of characters"
+msgstr ""
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "To show the full excerpt or keep line breaks"
+msgstr ""
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "To show the full excerpt or keep the line breaks you entered, convert this block to a Dynamic Text block."
+msgstr ""
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "The “Read more” link text is not carried over."
+msgstr ""
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "Convert to Dynamic Text"
+msgstr ""
+
+#: src/blocks/_pro/dynamic-text/block.json
+msgctxt "block keyword"
+msgid "excerpt"
+msgstr ""
+
+#: inc/vk-blocks/view/class-vk-blocks-postlist.php
+#. translators: %s: post type name(s)
+msgid "Posts of the post type “%s” are not shown in this list because site visitors cannot view this post type. Uncheck it under “Display conditions” > “Filter by PostTypes” in the block settings."
+msgid_plural "Posts of the post types “%s” are not shown in this list because site visitors cannot view these post types. Uncheck them under “Display conditions” > “Filter by PostTypes” in the block settings."
+msgstr[0] ""
+msgstr[1] ""
+
+#: inc/vk-blocks/utils/viewable.php
+msgid "This notice is not shown to site visitors."
+msgstr ""
+
+#: src/blocks/_pro/taxonomy/index.php
+#. translators: %s: taxonomy name
+msgid "The taxonomy “%s” is not shown because site visitors cannot view it. Select another taxonomy under “Taxonomy” in the block settings."
+msgstr ""
+
+#: src/components/display-condition/index.js
+#. translators: %s: post type name
+msgid "“%s” is not shown on the public page because site visitors cannot view this post type. Uncheck it."
+msgstr ""
+
+#: src/blocks/_pro/post-category-badge/edit.js
+#: src/blocks/_pro/taxonomy/edit.js
+#. translators: %s: taxonomy name
+msgid "%s (not shown on the public page)"
+msgstr ""
+
+#: src/utils/protected-meta-key.js
+msgid "This custom field cannot be used on the public page, so enter a different custom field name."
 msgstr ""

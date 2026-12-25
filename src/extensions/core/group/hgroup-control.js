@@ -13,6 +13,7 @@ import { Notice, ToggleControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { Fragment, useMemo } from '@wordpress/element';
 import { VkPanelIcon } from '@vkblocks/components/vk-icon';
+import { joinSentences } from '@vkblocks/utils/join-sentences';
 
 // hgroup のときに保存する tagName と、OFF にしたときに戻す tagName
 const HGROUP_TAG_NAME = 'hgroup';
@@ -71,14 +72,6 @@ export const isValidHgroupContent = (blocks) => {
 	).length;
 	return headingCount === 1;
 };
-
-/**
- * 1 文ずつ翻訳した文を、間に空白を挟んで 1 つの文章にする。
- *
- * @param {...string} sentences 翻訳済みの文
- * @return {string} 連結した文章
- */
-const joinSentences = (...sentences) => sentences.join(' ');
 
 /**
  * グループブロックのサイドバー「高度な設定」に出す hgroup のスイッチと警告。

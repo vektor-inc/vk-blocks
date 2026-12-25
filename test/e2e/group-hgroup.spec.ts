@@ -85,12 +85,22 @@ test.describe('Group hgroup switch', () => {
 		expect(contentOn).toContain('<hgroup class="wp-block-group">');
 		expect(contentOn).toContain('"tagName":"hgroup"');
 
-		// 本体の「HTML element」セレクトは選択肢に無い値のため「Default」表示になる
+		// 本体の「HTML element」は hgroup が選択肢に無い値のため「Default」表示になる。
+		// WordPress 7.2 からはボタン型の選択欄（role=combobox の button）、7.1 以前はネイティブの select なので、
+		// select なら選択中の option、ボタンならボタンの文字から表示値を読む。
+		// The core "HTML element" control shows "Default" because hgroup is not one of its options.
+		// From WordPress 7.2 it is a button-type select (a button with role=combobox), and a native select up to 7.1,
+		// so read the selected option of a select, or the text of the button.
+		const htmlElement = page.getByRole('combobox', {
+			name: 'HTML element',
+		});
 		await expect
 			.poll(() =>
-				page
-					.getByRole('combobox', { name: 'HTML element' })
-					.evaluate((select) => select.selectedOptions[0].textContent)
+				htmlElement.evaluate((control) =>
+					control instanceof HTMLSelectElement
+						? control.selectedOptions[0].textContent
+						: control.textContent
+				)
 			)
 			.toContain('Default');
 
@@ -122,10 +132,27 @@ test.describe('Group hgroup switch', () => {
 		});
 		await expect(hgroupSwitch).toBeChecked();
 
-		// 本体のセレクトで section を選ぶ → tagName が section になりスイッチは OFF
-		await page
-			.getByRole('combobox', { name: 'HTML element' })
-			.selectOption('section');
+		// 本体の「HTML element」で section を選ぶ → tagName が section になりスイッチは OFF。
+		// 7.1 以前のネイティブの select は selectOption で選び、7.2 からのボタン型は一覧を開いて
+		// 「<section>」の選択肢を押す（ボタン型には selectOption が使えない）。
+		// Choose section in the core "HTML element" control: tagName becomes section and the switch turns OFF.
+		// A native select (up to 7.1) uses selectOption; the button-type select (from 7.2) is opened and
+		// its "<section>" option is clicked (selectOption does not work on it).
+		const htmlElement = page.getByRole('combobox', {
+			name: 'HTML element',
+		});
+		if (
+			await htmlElement.evaluate(
+				(control) => control instanceof HTMLSelectElement
+			)
+		) {
+			await htmlElement.selectOption('section');
+		} else {
+			await htmlElement.click();
+			await page
+				.getByRole('option', { name: '<section>', exact: true })
+				.click();
+		}
 		await expect(hgroupSwitch).not.toBeChecked();
 		expect(await editor.getEditedPostContent()).toContain(
 			'<section class="wp-block-group">'

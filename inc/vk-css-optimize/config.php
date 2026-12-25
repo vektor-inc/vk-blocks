@@ -46,6 +46,7 @@ function vk_blocks_css_tree_shaking_exclude_class( $inidata ) {
 		'vk_borderBox_title',
 		'vk_faq-accordion-open',
 		'vk_faq-accordion-close',
+		'vk_faq_title_button',
 		'vk_faq_content-accordion-open',
 		'vk_faq_content-accordion-close',
 		'vk_post-col-xs-12',

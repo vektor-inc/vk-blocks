@@ -95,8 +95,28 @@ const getPagesSelect = (pages, currentTargetPost, selectedPage) => {
 	return defaultSelect.concat(pagesSelect);
 };
 
-export default function PageContentEdit({ attributes, setAttributes }) {
+export default function PageContentEdit({
+	attributes,
+	setAttributes,
+	clientId,
+}) {
 	const { TargetPost } = attributes;
+	const isOutsidePostContent = useSelect(
+		(select) => {
+			const editor = select('core/editor');
+			const blockEditor = select('core/block-editor');
+			const renderingMode = editor?.getRenderingMode?.();
+			const parents = blockEditor?.getBlockParentsByBlockName?.(
+				clientId,
+				'core/post-content'
+			);
+			return (
+				renderingMode !== 'post-only' &&
+				(!parents || parents.length === 0)
+			);
+		},
+		[clientId]
+	);
 	const hasTargetPost = TargetPost !== -1;
 	const editButtonLabel = __('Edit this area', 'vk-blocks');
 	const toolbarEditButtonLabel = hasTargetPost
@@ -132,7 +152,9 @@ export default function PageContentEdit({ attributes, setAttributes }) {
 						'postType',
 						'page',
 						TargetPost,
-						{ context: 'view' }
+						{
+							context: 'view',
+						}
 					)
 				: null,
 		[TargetPost]
@@ -155,6 +177,7 @@ export default function PageContentEdit({ attributes, setAttributes }) {
 			<ServerSideRender
 				block="vk-blocks/page-content"
 				attributes={attributes}
+				urlQueryArgs={isOutsidePostContent ? { post_id: 0 } : undefined}
 			/>
 		);
 	}

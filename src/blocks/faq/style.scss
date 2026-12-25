@@ -191,10 +191,24 @@ $answer-color: #337ab7;
 		}
 		.vk_faq_title{
 			cursor: pointer;
-			// tabindex="0" + role="button" の非ネイティブ要素にフォーカスインジケーターを付与（WCAG 2.1 AA）
+			// The row itself receives focus when its padding or arrow is clicked / 余白や矢印を押したときは行自体がフォーカスを受ける
 			&:focus-visible {
 				outline: 2px solid var(--vk-color-primary);
 				outline-offset: -2px;
+			}
+			// The inner button receives focus, but the ring surrounds the whole row (WCAG 2.1 AA) / フォーカスを受けるのは中のボタンだが、枠線は質問の行全体に付ける（WCAG 2.1 AA）
+			&:has(> .vk_faq_title_button:focus-visible) {
+				outline: 2px solid var(--vk-color-primary);
+				outline-offset: -2px;
+
+				// Remove it inside :has so that browsers without :has keep the default ring / :has 未対応のブラウザではボタン側の標準の枠線を残すため、:has の中で消す
+				> .vk_faq_title_button {
+					outline: none;
+				}
+			}
+			// Themes that outline every :focus would frame the question text on click or tap / :focus すべてに枠線を付けるテーマで、クリックやタップのたびに質問文が枠で囲まれるのを防ぐ
+			> .vk_faq_title_button:where(:focus:not(:focus-visible)) {
+				outline: none;
 			}
 		}
 	}

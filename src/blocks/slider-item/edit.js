@@ -5,7 +5,6 @@ import classnames from 'classnames';
 
 /* eslint camelcase: 0 */
 import { __ } from '@wordpress/i18n';
-import { useEffect } from '@wordpress/element';
 import {
 	InspectorControls,
 	BlockControls,
@@ -27,11 +26,7 @@ import BackgroundImageToolbar from '@vkblocks/components/background-image-toolba
 import GenerateBgImage from './GenerateBgImage';
 import { isHexColor } from '@vkblocks/utils/is-hex-color';
 import { AdvancedColorPalette } from '@vkblocks/components/advanced-color-palette';
-import {
-	isParentReusableBlock,
-	hasBlockIdCollision,
-	shouldUpdateBlockId,
-} from '@vkblocks/utils/is-parent-reusable-block';
+import { useBlockIdReassignment } from '@vkblocks/utils/use-block-id-reassignment';
 import LinkToolbar from '@vkblocks/components/link-toolbar';
 import { sanitizeSlug } from '@vkblocks/utils/sanitizeSlug';
 import { toPresetSpacingVar } from '@vkblocks/utils/to-preset-spacing-var';
@@ -58,22 +53,12 @@ export default function SliderItemEdit(props) {
 		blockId,
 	} = attributes;
 
-	useEffect(() => {
-		if (attributes.clientId !== undefined) {
-			setAttributes({ clientId: undefined });
-		}
-		// issue #2556: blockId を毎リロードで上書きすると dirty 化するため、
-		// 「未確定」または「再利用ブロック外での実衝突（複製）」のときだけ再採番する。
-		if (
-			shouldUpdateBlockId({
-				blockId,
-				isInReusableBlock: isParentReusableBlock(clientId),
-				hasCollision: hasBlockIdCollision(clientId, blockId),
-			})
-		) {
-			setAttributes({ blockId: clientId });
-		}
-	}, [clientId]);
+	useBlockIdReassignment({
+		clientId,
+		blockId,
+		setAttributes,
+		legacyClientId: attributes.clientId,
+	});
 
 	const spacingPaddingLeft = attributes?.style?.spacing?.padding?.left;
 	const spacingPaddingRight = attributes?.style?.spacing?.padding?.right;

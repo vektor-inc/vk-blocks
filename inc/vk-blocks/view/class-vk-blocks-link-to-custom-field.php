@@ -79,6 +79,12 @@ if ( ! class_exists( 'VK_Blocks_Link_To_Custom_Field' ) ) {
 				return '';
 			}
 
+			// (e) WordPress が内部用として扱うカスタムフィールド（名前が「_」で始まるもの）や、文字列でない名前は読まず、ボタンを出力しない.
+			// Do not read custom fields that WordPress treats as internal ( names starting with "_" ) or non-string names, and output no button.
+			if ( ! vk_blocks_is_post_meta_key_viewable( $block['attrs']['linkCustomFieldName'] ) ) {
+				return '';
+			}
+
 			// postId の解決（最重要）.
 			// render_block の第2引数 $block には context が載らないため、
 			// 第3引数 $instance（WP_Block）の public プロパティ context['postId'] を優先して使う。

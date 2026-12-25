@@ -39,6 +39,271 @@
 	}
 }
 
+/*      先頭の列の固定（「先頭の列を固定する」が ON のとき）
+/*-------------------------------------------*/
+// 固定列の幅の上限（長い文字は省略記号で切る）。
+// セルの max-width の % は、横にはみ出した表では表全体の幅に対する割合になり上限として働かない。
+// そのため画面幅（vw）で指定する。scroll-padding にも同じ値を使い、フォーカスしたセルが固定列に隠れないようにする。
+$sticky-first-column-max-width: #{'min(35vw, 20em)'};
+
+// 枠線を重ねる表（border-collapse: collapse）では、セルの背景が左の枠線の半分だけ内側から始まる。
+// この分だけ左へずらさないと、固定列の左端にスクロール中のセルの文字がのぞく。
+$sticky-first-column-edge-offset: -2px;
+
+// スクロール前は表の枠線と重なって線が二重に見えるため、固定列の線はスクロールし始めてから出す
+@keyframes vk-table-sticky-edge {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+// 固定セルの線（左端・右側）の色を、スクロールに合わせて、透明から元の枠線の色へ変える。
+// 終わりの値は書かない（書かないと、セルの枠線を引き継いだ元の色になる）
+@keyframes vk-table-sticky-edge-start {
+	from {
+		border-inline-start-color: transparent;
+	}
+}
+
+@keyframes vk-table-sticky-edge-end {
+	from {
+		border-inline-end-color: transparent;
+	}
+}
+
+// ヘッダー・フッターの各行の先頭セル。
+// 上の行から縦結合（rowspan）が続く行では、先頭の要素は 1 列目のセルなので除く（除かないと結合セルに重なる）。
+$sticky-head-foot-cell: ':where(thead, tfoot) tr:not(tr:has(> :first-child[rowspan]:not([rowspan="1"])) ~ tr) > :first-child';
+
+// 本体の行の見出し。先頭の列の前に列を足した表で、2 列目以降の見出しセルまで固定して重ならないよう、
+// 各行の最初のセルに限る。
+$sticky-body-cell: 'tbody tr > th[scope="row"]:first-child';
+
+// 枠線のないスタイル（コアのストライプ・VK Blocks の上下の枠線）のセル
+$sticky-stripes-cell: '.wp-block-table.is-style-stripes[data-sticky-first-column="true"] table:where(:not(.has-border-color)) :where(th, td)';
+$sticky-top-bottom-cell: '.wp-block-table.is-style-vk-table-border-top-bottom[data-sticky-first-column="true"] :where(th, td)';
+$sticky-borderless-cell: '#{$sticky-stripes-cell}, #{$sticky-top-bottom-cell}';
+
+// 固定セルの背景。
+// 枠線を重ねる表（border-collapse: collapse）の枠線は、セルの境目の中心に引かれる。
+// 固定セルの背景が枠線に重なると、画素の丸めによって、固定した列の線だけが欠ける・細くなる
+// （スクロール前の行の区切り線とヘッダー下の太い線、スクロールして戻したあとの右側の縦線）。
+// そこで、セル自身の背景は文字の形にだけ塗り（色・画像の値は残す）、セル全体の背景は ::after で、
+// セルの背景（色・画像・グラデーション）を引き継いで、セルの内側の枠の内側（枠線の半分だけ内側）に塗る。
+//
+// 覆う範囲の上下（inset-block）:
+// 枠線の半分ずつがセルの内側に入るため、セルの内側（inset: 0）ちょうどに塗ると、画素の丸めによって、
+// 行の区切り線の下に 1 画素の隙間（背景色でなく表の背景が見える）か、線の上に 1 画素の隙間ができる幅がある
+// （th にセルごとの背景色を付けた表で、固定 OFF と画素が違っていた）。
+// 実測（320〜430px・DPR 1〜3・Chrome）で、上を 0.5px 広げ、下を 1px 広げた値が、固定 OFF と画素が一致した（理論値ではない）。
+// 左右（inset-inline）は 0 のままにすること（右側の縦線は ::before が描く）。
+//
+// background-clip: text の !important（下の固定セルの規則）:
+// th に style="background: 色" のように一括指定がインラインで付くと、background-clip が border-box に戻され、
+// 固定セルの背景が表の枠線を塗りつぶして、行の区切り線が欠ける。インラインの値に勝つには !important が必要になる
+:where(.wp-block-table[data-sticky-first-column="true"] :where(th, td)):where(:not(#{$sticky-borderless-cell})) {
+	--vk-sticky-cover-clip: text;
+
+	&::after {
+		content: var(--vk-sticky-edge-content, none);
+		position: absolute;
+		z-index: -1;
+		inset: -0.5px 0 -1px;
+		background: inherit;
+		// inherit は background-clip: text も引き継ぐため、戻さないとセルの背景が出ない
+		background-clip: border-box;
+		pointer-events: none;
+	}
+}
+
+// 固定列の左端と右側（スクロールする列との境目）の線。
+// 枠線を重ねる表（border-collapse: collapse）の枠線は、固定セルがずれて止まると、その下に隠れたり、
+// スクロールして戻したあとに欠けたりするため、セルの枠線を引き継いだ線を固定セルの中に描き足す（1 つの要素に左右の線を持たせる）。
+// 線と、背景を覆う要素は、固定が効いている幅だけ生成する（固定のミックスインがセルに --vk-sticky-edge-content を設定する）。
+// ミックスインの中に書くと、含める回数だけ出力 CSS が増えるため、ここに 1 回だけ書く。
+// スクロール前は表の枠線と重なって太く見えるため、スクロールし始めてから出す。
+// 線は、スクロールに連動できないブラウザでは出さない。
+//
+// 左端の線の位置:
+// 行の区切り線は、図の左端（スクロールする領域の切れ目）まで引かれる。左端の線がそれより内側にあると、
+// 行の線が線より外へ突き出して見える（セルの左端から 2.1px に置くと約 0.6px、2px だと 1px 内側にずれていた）。
+// そこで、線の左端を、図の左端の画素にちょうど載せる。
+// 固定セルは、スクロールすると 2px 左へずれて止まる（$sticky-first-column-edge-offset）。枠線を重ねる表のセルの内側は、
+// 枠線の半分だけ内側から始まる。そのため、枠線が 1px のとき、セルの左端から 1.5px（2px - 枠線 1px の半分）が図の左端に当たる。
+// 枠線の太さが違う表は、太さに合わせて 2px - 太さの半分に置く（下の太さ別の規則）。
+// 図が小数の位置にあるときも、この位置なら線は消えず、行の線と同じ画素から始まる。
+// これらを変えるときは、1px・3px の枠線を、図が整数の位置と小数の位置の両方で、Chrome と Safari で確かめること
+:where(.wp-block-table[data-sticky-first-column="true"] :where(th, td)):where(:not(#{$sticky-borderless-cell})) {
+	&::before {
+		content: var(--vk-sticky-edge-content, none);
+		position: absolute;
+		inset-block: 0;
+		inset-inline: 1.5px 0;
+		border-inline: inherit;
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+// 枠線の色だけを指定した表は、表自体の枠線（medium）がセルの枠線より太く、図の左端に描かれる。
+// 左端の線はこの太さで、位置もそれに合わせる。右側の線は、表の枠線が流れて隠れるまでが長いため、出すのを遅らせる
+:where(.wp-block-table[data-sticky-first-column="true"] table:where(.has-border-color):not([style*="border-width"]) :where(th, td)) {
+	--vk-sticky-edge-end-range: 4px 5px;
+
+	&::before {
+		inset-inline-start: 0.6px;
+		border-inline-start-width: medium;
+	}
+}
+
+// 枠線の太さを px で指定した表（style の border-width）。左端の線は、太さの半分だけ内側へ寄せる（上の説明）。
+// 左端の線は、表の元の左枠線が流れ去るまで、右側の線は、表の枠線が固定セルの下に隠れるまで出さない（どちらも太さに比例して遅くなる）。
+// 太さの指定が em などのときは、1px の枠線の位置・タイミングのままになる（左端の線が 1px 前後内側に出る）。
+// 7px 以上の太さは対象外（1px の枠線の位置・タイミングのまま）
+// 右側の線の出し始め（1.5px × N + 2px）は、表の枠線が消えるスクロール量を N = 2〜6 で実測して合わせた値で、理論式ではない。
+// N = 1 に当てはめると 3.5px になり、1px の表の既定値（3px）とは一致しない（1px の表は既定値のままにする）。
+// 左端の線の位置（max(0, 2px - N / 2)）の 0 は下限。N が 4 以上だと 2px - N / 2 が 0 以下になるが、
+// 線が固定セルの内側（overflow: hidden）から外へ出ると切れるため、0 で止める。
+// そのため 5px 以上の表は、左端の線が図の左端より内側に残る（6px で 1px）。
+@for $n from 2 through 6 {
+	:where(.wp-block-table[data-sticky-first-column="true"] table:is([style*="border-width:#{$n}px"], [style*="border-width: #{$n}px"]) :where(th, td)) {
+		--vk-sticky-edge-start-range: #{max($n * 1px, 2px)} #{max($n * 1px, 2px) + 1px};
+		--vk-sticky-edge-end-range: #{1.5px * $n + 2px} #{1.5px * $n + 3px};
+
+		&::before {
+			inset-inline-start: max(0px, #{2px - $n * 0.5px});
+		}
+	}
+}
+
+// 枠線のないスタイル（コアのストライプ・VK Blocks の上下の枠線）は、セルの左右の枠線が透明か無いため、
+// 固定列の右側に、境目の目印として薄い線を引く
+:where(#{$sticky-borderless-cell})::after {
+	content: var(--vk-sticky-edge-content, none);
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: 0;
+	inline-size: 1px;
+	background-color: currentColor;
+	background-color: color-mix(in srgb, currentColor 25%, transparent);
+	opacity: 1;
+	pointer-events: none;
+}
+
+@supports (animation-timeline: scroll()) {
+	// 左端の線は、固定セルが 2px 左へずれた位置に止まってから出す（それまでは位置が動くため）。
+	// 右側の線は、表の枠線が固定セルの下に隠れたあとの 1px の間に出す。早く出すと、表の枠線と 1px ずれた二重線になる。
+	// 表の枠線が隠れる位置は、図の小数の位置によって 1px 弱ずれるため、スクロールが 3px 付近の一瞬だけ、右側の線が無い幅がある
+	:where(.wp-block-table[data-sticky-first-column="true"] :where(th, td)):where(:not(#{$sticky-borderless-cell}))::before {
+		opacity: 1;
+		animation: vk-table-sticky-edge-start linear both, vk-table-sticky-edge-end linear both;
+		animation-timeline: --vk-table-sticky-scroll, --vk-table-sticky-scroll;
+		animation-range:
+			var(--vk-sticky-edge-start-range, #{-$sticky-first-column-edge-offset} #{-$sticky-first-column-edge-offset + 1px}),
+			var(--vk-sticky-edge-end-range, #{-$sticky-first-column-edge-offset + 1px} #{-$sticky-first-column-edge-offset + 2px});
+	}
+
+	// 境目の薄い線は、表の枠線が無いため、重なりを避けずに、ゆっくり出す
+	:where(#{$sticky-borderless-cell})::after {
+		animation: vk-table-sticky-edge linear both;
+		animation-timeline: --vk-table-sticky-scroll;
+		animation-range: 0 8px;
+	}
+}
+
+// 固定するセルは、$sticky-body-cell と $sticky-head-foot-cell。
+// 背景色と線は詳細度 0 の :where() で指定する（テーマ・ユーザーのセルの背景色や、編集画面の選択枠を上書きしないため）。
+// ただし background-clip だけは、テーマの background 一括指定（th { background: #eee } など）で border-box に戻されて
+// 固定セルの背景が枠線に重なり、線が欠けるのを防ぐため、:where() に移さず、下の詳細度の高い規則に置く。
+// :has() に対応していないブラウザでは、固定のための CSS をすべて無効にする（線だけが残らないように）。
+@mixin sticky-first-column-table($editor: false) {
+	// 固定の印が付いた表の選択子（:where() の中で、親の選択子をつなげて使う）
+	$sticky-table: '#{&}[data-sticky-first-column="true"]';
+	@supports selector(:has(*)) {
+
+		&[data-sticky-first-column="true"] {
+			// 固定セルの z-index を表の中に閉じ込める（ページ内の他の要素より前に出さない）
+			isolation: isolate;
+			scroll-padding-inline-start: $sticky-first-column-max-width;
+			scroll-timeline: --vk-table-sticky-scroll inline;
+
+			// 編集画面では、印が外側の div に付き、実際にスクロールするのは中の figure。
+			// 線の出し入れに使う scroll-timeline と scroll-padding は、スクロールする側に付ける
+			@if $editor {
+				.wp-block-table {
+					scroll-padding-inline-start: $sticky-first-column-max-width;
+					scroll-timeline: --vk-table-sticky-scroll inline;
+				}
+			}
+
+			#{$sticky-head-foot-cell},
+			#{$sticky-body-cell} {
+				position: sticky;
+				inset-inline-start: $sticky-first-column-edge-offset;
+				z-index: 1;
+				box-sizing: border-box;
+				max-width: $sticky-first-column-max-width;
+				// 固定セルの線と、背景を覆う要素を生成する印（定義は上の疑似要素の規則）
+				--vk-sticky-edge-content: "";
+				background-clip: var(--vk-sticky-cover-clip, border-box) !important;
+			}
+		}
+
+		@at-root {
+			// 固定セルが不透明になるよう、表の背景色を行を通して引き継ぐ（外すと下を通るセルの文字が透けて重なる）
+			:where(#{$sticky-table} table :where(thead, tbody, tfoot, tr)) {
+				background-color: inherit;
+			}
+
+			// 表に背景色が無い（グラデーションは色として引き継げない）ときは、透けないよう白にする
+			:where(#{$sticky-table} table:where(:not(.has-background), [class*="gradient-background"], [style*="gradient"])) {
+				--vk-sticky-column-bg: #fff;
+			}
+
+			// 縞模様の行は、白ではなく行の背景色を引き継ぐ
+			:where(#{$sticky-table}.is-style-stripes tbody tr:nth-child(odd)),
+			:where(#{$sticky-table}.is-style-vk-table-border-stripes tbody tr:nth-child(2n+1)) {
+				--vk-sticky-column-bg: initial;
+			}
+
+			:where(#{$sticky-table} #{$sticky-head-foot-cell}),
+			:where(#{$sticky-table} #{$sticky-body-cell}) {
+				background-color: var(--vk-sticky-column-bg, inherit);
+			}
+		}
+	}
+}
+
+// 縦積みと併用するとき: 横スクロールが効き、縦積みが効いていない幅だけ固定する
+// （縦積みが効く幅では、セルが縦に並ぶため固定しない）
+@mixin sticky-first-column-with-cell-vertical($editor: false) {
+	&.is-style-vk-table-cell-vertical {
+		&[data-cell-vertical-breakpoint="table-cell-vertical-mobile"] {
+			&[data-scroll-breakpoint="table-scrollable-tablet"] {
+				@media ($xs <= width < $md) {
+					@include sticky-first-column-table($editor);
+				}
+			}
+
+			&[data-scroll-breakpoint="table-scrollable-pc"] {
+				@media (width >= $xs) {
+					@include sticky-first-column-table($editor);
+				}
+			}
+		}
+
+		&[data-cell-vertical-breakpoint="table-cell-vertical-tablet"][data-scroll-breakpoint="table-scrollable-pc"] {
+			@media (width >= $md) {
+				@include sticky-first-column-table($editor);
+			}
+		}
+	}
+}
+
 /*      フロントエンド
 /*-------------------------------------------*/
 .wp-block-table {
@@ -48,6 +313,10 @@
 			@media (width < $xs) {
 				@include scrollable-table;
 				@include scrollbar-custom;
+
+				&:not(.is-style-vk-table-cell-vertical) {
+					@include sticky-first-column-table;
+				}
 			}
 		}
 
@@ -55,13 +324,23 @@
 			@media (width < $md) {
 				@include scrollable-table;
 				@include scrollbar-custom;
+
+				&:not(.is-style-vk-table-cell-vertical) {
+					@include sticky-first-column-table;
+				}
 			}
 		}
 
 		&[data-scroll-breakpoint="table-scrollable-pc"] {
 			@include scrollable-table;
 			@include scrollbar-custom;
+
+			&:not(.is-style-vk-table-cell-vertical) {
+				@include sticky-first-column-table;
+			}
 		}
+
+		@include sticky-first-column-with-cell-vertical;
 	}
 }
 
@@ -76,6 +355,10 @@
 					@include scrollable-table-editor;
 					@include scrollbar-custom;
 					@include scrollbar-custom-editor-override;
+
+					&:not(.is-style-vk-table-cell-vertical) {
+						@include sticky-first-column-table(true);
+					}
 				}
 			}
 
@@ -84,6 +367,10 @@
 					@include scrollable-table-editor;
 					@include scrollbar-custom;
 					@include scrollbar-custom-editor-override;
+
+					&:not(.is-style-vk-table-cell-vertical) {
+						@include sticky-first-column-table(true);
+					}
 				}
 			}
 
@@ -91,7 +378,13 @@
 				@include scrollable-table-editor;
 				@include scrollbar-custom;
 				@include scrollbar-custom-editor-override;
+
+				&:not(.is-style-vk-table-cell-vertical) {
+					@include sticky-first-column-table(true);
+				}
 			}
+
+			@include sticky-first-column-with-cell-vertical(true);
 		}
 	}
 }

@@ -185,7 +185,7 @@ function notifyNarrowedPaste(narrowedCount, { createSuccessNotice }) {
 			'Pasted color to %d icon in the Icon Outer block.',
 			'Pasted color to %d icons in the Icon Outer block.',
 			narrowedCount,
-			'vk-blocks-pro'
+			'vk-blocks'
 		),
 		narrowedCount
 	);

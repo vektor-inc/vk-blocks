@@ -134,6 +134,15 @@
 			padding-top: 0;
 		}
 	}
+	// 説明欄は URL 欄と同じまとまりのため間を詰め、続くチェック（リンクの開き方）との間を広げる。
+	// 広げないと、まとまりの中の間隔が境目より広くなり、説明欄がチェックの仲間に見える。
+	// 上の .vk-block-editor-link-toolbar-section と同じ詳細度のため、ソース順の後勝ちで上書きする（この位置より上へ移動しないこと）
+	.vk-block-editor-link-toolbar-section-description {
+		padding-top: 4px;
+		+ .vk-block-editor-link-toolbar-section-options {
+			padding-top: 24px;
+		}
+	}
 	.vk-block-editor-link-toolbar-section-options {
 		display: flex;
 		flex-direction: column;
@@ -145,6 +154,50 @@
 .vk-block-editor-link-toolbar-button.is-pressed {
 	background: var(--wp-admin-theme-color, #007cba);
 	color: #fff;
+}
+
+/* 説明が必要なリンクの印と、入力欄に属する説明文 */
+.vk-block-editor-link-toolbar-section-description .components-base-control__help {
+	margin-top: 8px;
+	line-height: 1.6;
+}
+
+.vk-block-editor-link-toolbar-button.has-missing-description {
+	position: relative;
+	&::after {
+		content: "";
+		position: absolute;
+		/* 中心を、押された状態の塗りの上端（ボタンの内側から 7px）にそろえる。右は、隣のボタンへはみ出さない端に置く */
+		top: 1px;
+		right: 1px;
+		/* ツールバーがポップオーバーの中に出ると、その reset で border-box になり、白い縁が赤い部分を削る。どの置き場所でも縁を大きさの外側に付ける（外径 12px） */
+		box-sizing: content-box;
+		width: 8px;
+		height: 8px;
+		border: 2px solid #fff;
+		border-radius: 50%;
+		background: #cc1818;
+		pointer-events: none;
+	}
+}
+
+.vk-block-editor-link-description-help {
+	display: block;
+	& + & {
+		margin-top: 4px;
+	}
+}
+
+.vk-block-editor-link-description-warning {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-bottom: 4px;
+	color: #cc1818;
+	svg {
+		flex-shrink: 0;
+		fill: currentColor;
+	}
 }
 
 /*-------------------------------------------*/

@@ -1,7 +1,7 @@
 /**
  * WordPress dependencies
  */
-import { createReduxStore, register } from '@wordpress/data';
+import { createReduxStore, register, select } from '@wordpress/data';
 import apiFetch from '@wordpress/api-fetch';
 
 const DEFAULT_STATE = {};
@@ -142,4 +142,8 @@ const store = createReduxStore('vk-blocks/term-color', {
 	},
 });
 
-register(store);
+// The settings screen loads this module from both the block bundle and the admin bundle, so keep the store that is already registered.
+// 設定画面では block と admin の両バンドルから読み込まれるため、既存ストアを再利用する。
+if (!select(store.name)) {
+	register(store);
+}

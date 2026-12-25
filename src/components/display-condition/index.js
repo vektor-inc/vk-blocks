@@ -19,6 +19,7 @@ const useTaxonomies = () => {
 	}, []);
 };
 import { fixBrokenUnicode } from '@vkblocks/utils/fixBrokenUnicode';
+import { findLabelByName } from '@vkblocks/utils/find-label-by-name';
 
 // Load VK Blocks Compornents
 import { AdvancedCheckboxControl } from '@vkblocks/components/advanced-checkbox-control';
@@ -26,8 +27,13 @@ import { ParentFilterControl } from './parent-filter-control';
 import { PostExclusionControl } from '@vkblocks/components/post-exclusion-control';
 
 export function DisplayCondition(props) {
-	const { attributes, setAttributes, postTypesProps, termsByTaxonomyName } =
-		props;
+	const {
+		attributes,
+		setAttributes,
+		postTypesProps,
+		termsByTaxonomyName,
+		unviewablePostTypeLabels = [],
+	} = props;
 	const {
 		numberPosts,
 		isCheckedPostType,
@@ -63,8 +69,24 @@ export function DisplayCondition(props) {
 		JSON.parse(fixBrokenUnicode(exclusionTerms || '[]'))
 	);
 
-	const postTypeToTaxonomyMap = {};
-	const taxonomies = useTaxonomies();
+	// 投稿タイプ名をキーにするため、Object から何も継承しないオブジェクトにする（constructor・__proto__ などの名前で、継承した値を引いて落ちないように）。
+	// Keyed by post type names, so it inherits nothing from Object ( names like constructor or __proto__ must not pick up inherited values and break ).
+	const postTypeToTaxonomyMap = Object.create(null);
+	// ターム辞書（タクソノミー名 → ターム一覧）に、自分のキーでターム一覧があるタクソノミーだけを扱う。
+	// 公開ページに出せないタクソノミーは辞書に入らないため、名前が constructor などのときに、Object から継承した値を引いて落ちないようにする。
+	// Use only the taxonomies that have their terms under an own key of the term dictionary ( taxonomy name -> terms ).
+	// Taxonomies that may not be shown on the public page are left out of the dictionary, so names like constructor must not pick up inherited values and break.
+	const allTaxonomies = useTaxonomies();
+	const taxonomies = allTaxonomies.filter(
+		(taxonomy) =>
+			termsByTaxonomyName !== null &&
+			typeof termsByTaxonomyName === 'object' &&
+			Object.prototype.hasOwnProperty.call(
+				termsByTaxonomyName,
+				taxonomy.slug
+			) &&
+			Array.isArray(termsByTaxonomyName[taxonomy.slug])
+	);
 
 	taxonomies.forEach((taxonomy) => {
 		taxonomy.types.forEach((postType) => {
@@ -164,6 +186,45 @@ export function DisplayCondition(props) {
 				'attachment' !== postType.slug && 'wp_block' !== postType.slug
 		);
 	}, [postTypesProps]);
+
+	// 選択のうち、選択肢に無いもの（サイトの訪問者が見られない設定の投稿タイプ）の名前を、重複なしで返す。
+	// Returns the selected names that are not among the choices ( post types that site visitors cannot view ), without duplicates.
+	const getUnviewablePostTypeSlugs = (checkedPostTypes) =>
+		(Array.isArray(checkedPostTypes) ? checkedPostTypes : []).filter(
+			(slug, index, list) =>
+				typeof slug === 'string' &&
+				slug !== '' &&
+				list.indexOf(slug) === index &&
+				!postTypesProps.some((postType) => postType.slug === slug)
+		);
+
+	// 開いた時点の保存済みの選択に入っていた、訪問者が見られない設定の投稿タイプ。
+	// チェックを外しても選択肢から消さず、同じ位置に残す（消すと、キーボードで外した人のフォーカスが失われるため）。
+	// Post types that site visitors cannot view, found in the saved selection when the settings were opened.
+	// They stay in the same place after being unchecked ( removing them would lose the focus of keyboard users ).
+	const [initialUnviewablePostTypeSlugs] = useState(() =>
+		getUnviewablePostTypeSlugs(isCheckedPostTypeData)
+	);
+
+	// 選択肢の末尾に、名前を添えて並べる（選択肢から消すとチェックを外せなくなるため）。
+	// List them at the end of the choices with their names ( they could not be unchecked otherwise ).
+	const unviewablePostTypes = [
+		...initialUnviewablePostTypeSlugs,
+		...getUnviewablePostTypeSlugs(isCheckedPostTypeData).filter(
+			(slug) => !initialUnviewablePostTypeSlugs.includes(slug)
+		),
+	].map((slug) => ({
+		slug,
+		// 名前の一覧に無いときは、投稿タイプ名を出す / Show the post type name when it is not in the labels.
+		label: findLabelByName(unviewablePostTypeLabels, slug) ?? slug,
+	}));
+
+	// 注記は、チェックが付いているものにだけ出す / Show the note only for the checked ones.
+	const unviewableCheckedPostTypes = unviewablePostTypes.filter(
+		(postType) =>
+			Array.isArray(isCheckedPostTypeData) &&
+			isCheckedPostTypeData.includes(postType.slug)
+	);
 
 	const replaceIsCheckedTermData = (taxonomyRestbase, termIds, newIds) => {
 		const removedTermIds = termIds.filter((termId) => {
@@ -367,10 +428,29 @@ export function DisplayCondition(props) {
 			<BaseControl
 				label={__('Filter by PostTypes', 'vk-blocks')}
 				id={`vk_postList-postTypes`}
+				help={
+					unviewableCheckedPostTypes.length > 0
+						? unviewableCheckedPostTypes
+								.map((postType) =>
+									sprintf(
+										/* translators: %s: post type name */
+										__(
+											'“%s” is not shown on the public page because site visitors cannot view this post type. Uncheck it.',
+											'vk-blocks'
+										),
+										postType.label
+									)
+								)
+								.join(' ')
+						: undefined
+				}
 			>
 				<AdvancedCheckboxControl
 					schema={'isCheckedPostType'}
-					rawData={filteredPostTypesProps}
+					rawData={[
+						...filteredPostTypesProps,
+						...unviewablePostTypes,
+					]}
 					checkedData={isCheckedPostTypeData}
 					saveState={saveStatePostTypes}
 					removeState={removeStateTerms}

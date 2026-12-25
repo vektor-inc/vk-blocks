@@ -70,7 +70,13 @@ class Vk_Blocks_PostList {
 			'marginBottom'               => isset( $attributes['marginBottom'] ) ? esc_attr( $attributes['marginBottom'] ) : '',
 		);
 
-		$elm = VK_Component_Posts::get_loop( $wp_query, $options, $options_loop );
+		// 公開ページに出せないタクソノミーのタームは、分類の表示、1 つだけ出すターム（画像の上・テキスト形式）、投稿の class に出さない.
+		// Terms of taxonomies that may not be shown on the public page are left out of the taxonomy list, the single term label ( on the image or in the text layout ) and the post classes.
+		$elm = vk_blocks_call_excluding_unviewable_taxonomies(
+			static function () use ( $wp_query, $options, $options_loop ) {
+				return VK_Component_Posts::get_loop( $wp_query, $options, $options_loop );
+			}
+		);
 
 		wp_reset_postdata();
 
@@ -94,6 +100,11 @@ class Vk_Blocks_PostList {
 	/**
 	 * Format Terms
 	 *
+	 * 絞り込むタームを tax_query の句に変換する。
+	 * 選んだ投稿タイプに付いていて、公開ページに出せる分類のタームだけを条件に入れる。
+	 * Convert the terms to include into tax_query clauses.
+	 * Only terms of taxonomies that belong to the selected post types and may be shown on the public page are used.
+	 *
 	 * @param array  $tax_query_relation : AND or OR.
 	 * @param array  $is_checked_terms : checked terms. チェックされたタームidの配列.
 	 * @param string $post_type Post type.
@@ -112,7 +123,9 @@ class Vk_Blocks_PostList {
 			}
 			$post_type_taxonomies = get_object_taxonomies( $post_type );
 
-			if ( in_array( $term->taxonomy, $post_type_taxonomies, true ) ) {
+			// 公開ページに出せない分類のタームは、投稿タイプに付いていない分類のタームと同じく読み飛ばす.
+			// Skip terms of taxonomies that may not be shown on the public page, in the same way as terms of taxonomies the post type does not have.
+			if ( in_array( $term->taxonomy, $post_type_taxonomies, true ) && vk_blocks_is_taxonomy_viewable( $term->taxonomy ) ) {
 				$new_array = array(
 					'taxonomy' => $term->taxonomy,
 					'field'    => 'term_id',
@@ -129,8 +142,10 @@ class Vk_Blocks_PostList {
 	 *
 	 * 除外するタームを tax_query の NOT IN 句に変換する。
 	 * 同一タクソノミーのタームはまとめて 1 つの NOT IN 句にし、各句は AND で連結する。
+	 * 選んだ投稿タイプに付いていて、公開ページに出せる分類のタームだけを条件に入れる。
 	 * Convert terms to be excluded into NOT IN clauses of tax_query.
 	 * Terms belonging to the same taxonomy are grouped into a single NOT IN clause, and each clause is joined with AND.
+	 * Only terms of taxonomies that belong to the selected post types and may be shown on the public page are used.
 	 *
 	 * @param array        $exclusion_terms : term ids to exclude. 除外するタームidの配列.
 	 * @param array|string $post_type Post type(s).
@@ -151,8 +166,8 @@ class Vk_Blocks_PostList {
 				continue; // 不正なタームや存在しないタームはスキップ / Skip invalid or non-existent terms.
 			}
 
-			// 対象投稿タイプに属するタクソノミーのタームのみ対象 / Only terms whose taxonomy belongs to the target post type.
-			if ( in_array( $term->taxonomy, $post_type_taxonomies, true ) ) {
+			// 対象投稿タイプに属し、公開ページに出せるタクソノミーのタームのみ対象 / Only terms whose taxonomy belongs to the target post type and may be shown on the public page.
+			if ( in_array( $term->taxonomy, $post_type_taxonomies, true ) && vk_blocks_is_taxonomy_viewable( $term->taxonomy ) ) {
 				$grouped_terms[ $term->taxonomy ][] = $term_id;
 			}
 		}
@@ -238,9 +253,14 @@ class Vk_Blocks_PostList {
 	 */
 	public static function get_loop_query( $attributes ) {
 
-		$is_checked_post_type = json_decode( $attributes['isCheckedPostType'], true );
+		// 公開ページに出せる投稿タイプだけを使う / Use only the post types that may be shown on the public page.
+		$saved_post_types     = isset( $attributes['isCheckedPostType'] ) && is_string( $attributes['isCheckedPostType'] ) ? json_decode( $attributes['isCheckedPostType'], true ) : null;
+		$checked_post_types   = self::split_checked_post_types( $attributes );
+		$is_checked_post_type = $checked_post_types['viewable'];
 		$is_checked_terms     = isset( $attributes['isCheckedTerms'] ) ? json_decode( $attributes['isCheckedTerms'], true ) : array();
 		$tax_query_relation   = isset( $attributes['taxQueryRelation'] ) ? $attributes['taxQueryRelation'] : 'OR';
+		// json_decode が配列以外（数値・文字列等）を返した場合に備えて配列へ正規化 / Normalize to array in case json_decode returns a non-array ( e.g. a number or a string ).
+		$is_checked_terms = is_array( $is_checked_terms ) ? $is_checked_terms : array();
 
 		// 除外設定（タクソノミー・投稿ID）を取得 / Get exclusion settings ( taxonomy / post id ).
 		$exclusion_terms = isset( $attributes['exclusionTerms'] ) ? json_decode( $attributes['exclusionTerms'], true ) : array();
@@ -375,8 +395,10 @@ class Vk_Blocks_PostList {
 		}
 
 		// 親の指定は、候補を取得できる階層型投稿タイプ1つに限定する。
+		// 1 つかどうかは保存値の配列で数える（出せない投稿タイプを外した後の数で数えると、以前は効かなかった親の指定が効いてしまうため）。
 		// Limit the parent filter to a single hierarchical type available through REST.
-		if ( isset( $attributes['postParent'] ) && is_numeric( $attributes['postParent'] ) && $attributes['postParent'] >= 0 && is_array( $is_checked_post_type ) && 1 === count( $is_checked_post_type ) ) {
+		// Count the saved array, not the list left after removing hidden post types, so a parent filter that did not apply before does not start to apply.
+		if ( isset( $attributes['postParent'] ) && is_numeric( $attributes['postParent'] ) && $attributes['postParent'] >= 0 && is_array( $saved_post_types ) && 1 === count( $saved_post_types ) && 1 === count( $is_checked_post_type ) ) {
 			$post_type_object = get_post_type_object( reset( $is_checked_post_type ) );
 			if ( $post_type_object && $post_type_object->hierarchical && $post_type_object->show_in_rest ) {
 				$args['post_parent'] = (int) $attributes['postParent'];
@@ -386,6 +408,195 @@ class Vk_Blocks_PostList {
 		$args = apply_filters( 'vk_blocks_post_list_query_args', $args, $attributes );
 
 		return new WP_Query( $args );
+	}
+
+	/**
+	 * Split Checked Post Types
+	 *
+	 * 保存された投稿タイプを、公開ページに出せるものと出せないものに分ける。
+	 * 文字列 1 つの指定（例: "page"）は、従来どおり投稿タイプ 1 つとして扱う。
+	 * それ以外の配列でない指定や、文字列でない要素は、どちらにも入れない。
+	 * Split the saved post types into the ones that may be shown on the public page and the ones that may not.
+	 * A single string ( e.g. "page" ) counts as one post type, as before.
+	 * Other values that are not arrays and elements that are not strings go into neither list.
+	 *
+	 * @param array $attributes attributes.
+	 *
+	 * @return array {
+	 *     @type string[] $viewable   Post types that may be shown. 出せる投稿タイプ.
+	 *     @type string[] $unviewable Registered or unknown post types that may not be shown. 出せない投稿タイプ.
+	 * }
+	 */
+	public static function split_checked_post_types( $attributes ) {
+		$result = array(
+			'viewable'   => array(),
+			'unviewable' => array(),
+		);
+
+		if ( ! isset( $attributes['isCheckedPostType'] ) || ! is_string( $attributes['isCheckedPostType'] ) ) {
+			return $result;
+		}
+
+		$is_checked_post_type = json_decode( $attributes['isCheckedPostType'], true );
+		// 文字列 1 つの指定は、以前は WP_Query にそのまま渡って表示されていたため、1 つだけの配列にして同じ判定を通す.
+		// A single string used to go straight to WP_Query and be shown, so wrap it in an array and run the same check.
+		if ( is_string( $is_checked_post_type ) ) {
+			$is_checked_post_type = array( $is_checked_post_type );
+		}
+		if ( ! is_array( $is_checked_post_type ) ) {
+			return $result;
+		}
+
+		foreach ( $is_checked_post_type as $post_type ) {
+			if ( vk_blocks_is_post_type_viewable( $post_type ) ) {
+				$result['viewable'][] = $post_type;
+			} elseif ( is_string( $post_type ) && '' !== $post_type && ! in_array( $post_type, $result['unviewable'], true ) ) {
+				$result['unviewable'][] = $post_type;
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Get Post Type Option
+	 *
+	 * エディタの［投稿タイプ］の選択肢を返す。公開ページに出せる投稿タイプと同じ集合にする。
+	 * Return the choices for "Filter by PostTypes" in the editor: the same set as the post types that may be shown on the public page.
+	 *
+	 * @return array[]
+	 */
+	public static function get_post_type_option() {
+		$post_type_option = array();
+		foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+			if ( ! vk_blocks_is_post_type_viewable( $post_type->name ) ) {
+				continue;
+			}
+			$post_type_option[] = array(
+				'label'        => $post_type->label,
+				'slug'         => $post_type->name,
+				'hierarchical' => $post_type->hierarchical,
+				'show_in_rest' => $post_type->show_in_rest,
+			);
+		}
+		return $post_type_option;
+	}
+
+	/**
+	 * Get Unviewable Post Type Labels
+	 *
+	 * 公開ページに出せない投稿タイプの名前を返す。保存済みの選択に残っているものを、エディタで名前で示すために使う。
+	 * 名前をキーにしたオブジェクトで渡すと「__proto__」のような名前が JS で自分のキーにならないため、名前と表示名の組の一覧で返す。
+	 * Return the labels of the post types that may not be shown on the public page, so the editor can name the ones left in saved selections.
+	 * Returned as a list of pairs of a name and a label, because a name such as "__proto__" does not become an own key in JS when passed as an object keyed by name.
+	 *
+	 * @return array<int, array{name: string, label: string}> Pairs of a post type name and its label. 投稿タイプ名と名前の組の一覧.
+	 */
+	public static function get_unviewable_post_type_labels() {
+		$labels = array();
+		foreach ( get_post_types( array(), 'objects' ) as $post_type ) {
+			if ( ! vk_blocks_is_post_type_viewable( $post_type->name ) ) {
+				$labels[] = array(
+					'name'  => $post_type->name,
+					'label' => $post_type->label,
+				);
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * Render Unviewable Post Types Notice
+	 *
+	 * 公開ページに出せない投稿タイプが選ばれているときの注意書きを返す。
+	 * 出す相手は vk_blocks_get_unviewable_notice() が決め、それ以外の人には空文字を返す。
+	 * Return the notice shown when post types that may not be shown on the public page are selected.
+	 * vk_blocks_get_unviewable_notice() decides who sees it; everyone else gets an empty string.
+	 *
+	 * @param array $attributes attributes.
+	 *
+	 * @return string
+	 */
+	public static function get_render_unviewable_post_types_notice( $attributes ) {
+		$unviewable = self::split_checked_post_types( $attributes )['unviewable'];
+		if ( empty( $unviewable ) ) {
+			return '';
+		}
+
+		$labels = array();
+		foreach ( $unviewable as $post_type ) {
+			$post_type_object = get_post_type_object( $post_type );
+			$labels[]         = ( $post_type_object && ! empty( $post_type_object->label ) ) ? $post_type_object->label : $post_type;
+		}
+
+		$message = sprintf(
+			/* translators: %s: post type name(s) */
+			_n( 'Posts of the post type “%s” are not shown in this list because site visitors cannot view this post type. Uncheck it under “Display conditions” > “Filter by PostTypes” in the block settings.', 'Posts of the post types “%s” are not shown in this list because site visitors cannot view these post types. Uncheck them under “Display conditions” > “Filter by PostTypes” in the block settings.', count( $labels ), 'vk-blocks' ),
+			implode( wp_get_list_item_separator(), $labels )
+		);
+
+		return vk_blocks_get_unviewable_notice( $message );
+	}
+
+	/**
+	 * 注意書きを一覧の前に付ける。
+	 * 一覧に VK の広い上の余白（sm 以上）が付いているときは、その余白のクラスを注意書きへ移し、一覧の上の余白を 0 にする。
+	 * 注意書きは一覧についての説明なので、前のブロックより一覧の近くに置くため。
+	 * Prepend the notice to the list. When the list has a wide VK top margin ( sm or larger ),
+	 * move the margin classes to the notice and set the top margin of the list to 0,
+	 * so the notice, which explains the list, sits closer to the list than to the block before it.
+	 *
+	 * @param string $notice    Notice HTML, or an empty string. 注意書きの HTML か空文字.
+	 * @param string $list_html List HTML. 一覧の HTML.
+	 * @return string
+	 */
+	public static function prepend_notice_to_list( $notice, $list_html ) {
+		// 注意書きが無い（訪問者など）ときは、一覧をそのまま返す.
+		// Without a notice ( e.g. for visitors ), return the list as it is.
+		if ( '' === $notice ) {
+			return $list_html;
+		}
+
+		$list = new WP_HTML_Tag_Processor( $list_html );
+		if ( ! $list->next_tag() ) {
+			return $notice . $list_html;
+		}
+
+		// CSS のクラスは大文字小文字を区別するので、クラス名は大文字小文字を保ったまま比べる.
+		// WordPress 6.6 以前の class_list() はクラス名を小文字にして返すため使わず、class 属性を HTML のクラスの区切り（ASCII の空白）で分ける.
+		// CSS classes are case-sensitive, so compare the class names keeping their case.
+		// class_list() returns lowercased class names on WordPress 6.6 and earlier, so split the class attribute at the class separators of HTML ( ASCII whitespace ) instead.
+		$class_attribute = $list->get_attribute( 'class' );
+		$class_names     = is_string( $class_attribute ) ? preg_split( '/[ \t\f\r\n]+/', $class_attribute, -1, PREG_SPLIT_NO_EMPTY ) : array();
+
+		$margin_classes = array();
+		$has_wide       = false;
+		foreach ( $class_names as $class_name ) {
+			if ( preg_match( '/^vk_block-margin-(0|xxs|xs|sm|md|lg|xl|xxl)--margin-top$/', $class_name, $matches ) ) {
+				$margin_classes[] = $class_name;
+				if ( in_array( $matches[1], array( 'sm', 'md', 'lg', 'xl', 'xxl' ), true ) ) {
+					$has_wide = true;
+				}
+			}
+		}
+
+		// 0・xxs・xs だけなら、注意書きの下の余白（1em 前後）より狭く、重なって見えないので変えない.
+		// With only 0, xxs or xs, the margin is narrower than the bottom margin of the notice ( about 1em ) and is hidden by it, so leave it.
+		if ( ! $has_wide ) {
+			return $notice . $list_html;
+		}
+
+		$notice_tag = new WP_HTML_Tag_Processor( $notice );
+		if ( ! $notice_tag->next_tag() ) {
+			return $notice . $list_html;
+		}
+		foreach ( $margin_classes as $class_name ) {
+			$notice_tag->add_class( $class_name );
+			$list->remove_class( $class_name );
+		}
+		$list->add_class( 'vk_block-margin-0--margin-top' );
+
+		return $notice_tag->get_updated_html() . $list->get_updated_html();
 	}
 
 	/**

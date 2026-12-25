@@ -278,12 +278,13 @@ test('Taxonomy Block Test', async ({ editor, page, requestUtils }) => {
 	// Set tag to post
 	await page.getByLabel('Add Tag').fill('test-tag');
 	await page.getByLabel('Add Tag').press('Enter');
-	// タグトークンが生成される（追加が反映される）まで確定的に待つ。
-	await expect(
-		page
-			.locator('.components-form-token-field__token')
-			.filter({ hasText: 'test-tag' })
-	).toBeVisible({ timeout: 10000 });
+	// WordPress 7.2 shows tags as new chips without the old FormTokenField class, so check by the tag name.
+	// The old FormTokenField also shows the tag name as its own text, so this works on both versions.
+	// WordPress 7.2 はタグを旧 FormTokenField のクラスを持たないチップで表示するため、タグ名で確認する。
+	// 旧 FormTokenField でもタグ名は単独の文字として表示されるため、どちらのバージョンでも通る。
+	await expect(page.getByText('test-tag', { exact: true })).toBeVisible({
+		timeout: 10000,
+	});
 	// The token appears right after typing, but creating / fetching the tag (term) is asynchronous and
 	// is not reflected in the post tags until it completes. Publishing before that publishes without
 	// the tag (on a slow environment this made the later post_tag option missing). So wait until the

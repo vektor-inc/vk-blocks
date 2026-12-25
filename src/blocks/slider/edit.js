@@ -22,12 +22,8 @@ import {
 	ToggleControl,
 	RangeControl,
 } from '@wordpress/components';
-import {
-	isParentReusableBlock,
-	hasBlockIdCollision,
-	shouldUpdateBlockId,
-	shouldDefaultShowActualSlideCountOn,
-} from '@vkblocks/utils/is-parent-reusable-block';
+import { useBlockIdReassignment } from '@vkblocks/utils/use-block-id-reassignment';
+import { shouldDefaultShowActualSlideCountOn } from '@vkblocks/utils/is-parent-reusable-block';
 import { editSliderLaunch } from './edit-slider';
 import { MultiItemSetting } from './edit-multiItem';
 import { PauseButton } from './pause-button';
@@ -203,48 +199,20 @@ export default function SliderEdit(props) {
 		}
 	}, [editorMode]);
 
+	useBlockIdReassignment({
+		clientId,
+		blockId,
+		setAttributes,
+		legacyClientId: attributes.clientId,
+		additionalAttributes: shouldDefaultShowActualSlideCountOn({
+			blockId,
+			wasJustInserted,
+		})
+			? { showActualSlideCount: true }
+			: {},
+	});
+
 	useEffect(() => {
-		// attributes の clientId は使わなくなったので削除
-		if (attributes.clientId !== undefined) {
-			setAttributes({ clientId: undefined });
-		}
-
-		// issue #2556: blockId を毎リロードで上書きすると dirty 化するため、
-		// 「未確定」または「再利用ブロック外での実衝突（複製）」のときだけ再採番する。
-		if (
-			shouldUpdateBlockId({
-				blockId,
-				isInReusableBlock: isParentReusableBlock(clientId),
-				hasCollision: hasBlockIdCollision(clientId, blockId),
-			})
-		) {
-			const blockIdUpdates = { blockId: clientId };
-			// 「blockId が undefined」かつ「たった今挿入された」の両方を満たす
-			// 時だけ、実スライド数表示を ON始まりにする（#3080 decision-record）。
-			// blockId === undefined だけでは、blockId 属性導入前の古い投稿を
-			// 開いただけでも真になってしまうため、wasBlockJustInserted と
-			// 組み合わせて「本当に新規挿入されたブロックか」を判定する
-			// （CodeRabbit指摘）。複製時は blockId が複製元からコピーされ
-			// undefined ではないため、この分岐には入らず複製元の値を維持する。
-			// Only turn the default display on when the block's blockId is
-			// undefined AND it was just inserted (#3080 decision-record).
-			// blockId === undefined alone would also be true simply from
-			// opening an old post saved before this attribute existed, so it
-			// is combined with wasBlockJustInserted to detect a genuine new
-			// insertion (CodeRabbit feedback). Duplicating a block copies its
-			// blockId from the source (so it is not undefined), so a
-			// duplicate does not hit this branch and keeps the source's value.
-			if (
-				shouldDefaultShowActualSlideCountOn({
-					blockId,
-					wasJustInserted,
-				})
-			) {
-				blockIdUpdates.showActualSlideCount = true;
-			}
-			setAttributes(blockIdUpdates);
-		}
-
 		// 1.49 以前では slidesPerViewMobile が定義されていないので互換設定を追加
 		if (slidesPerViewMobile === undefined) {
 			setAttributes({

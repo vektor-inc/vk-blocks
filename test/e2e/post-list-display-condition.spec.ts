@@ -446,6 +446,31 @@ test.describe('Post list parent candidate states', () => {
 	}
 });
 
+/**
+ * 固定ページの検索（/wp/v2/pages に search を付けた REST）の応答を待つ。
+ * 負荷が高い環境では検索の応答が候補の表示待ち（5 秒）より遅れるため、先に応答そのものを待つ。
+ * パーマリンクがプレーンの環境では REST の経路が rest_route パラメータに入るため、両方の形を見る。
+ * Wait for the response of the page search (the /wp/v2/pages REST request with search).
+ * Under heavy load the search response can arrive later than the 5-second wait for the option,
+ * so wait for the response itself first. On plain permalinks the REST route is in the
+ * rest_route parameter, so accept both forms.
+ *
+ * @param {import('@playwright/test').Page} page   ページ / the page.
+ * @param {string}                          search 検索語 / the search word.
+ * @return {Promise<import('@playwright/test').Response>} 検索の応答 / the search response.
+ */
+const waitForPageSearchResponse = (page, search) =>
+	page.waitForResponse(
+		(response) => {
+			const url = new URL(response.url());
+			const isPagesRoute =
+				url.pathname.endsWith('/wp/v2/pages') ||
+				url.searchParams.get('rest_route') === '/wp/v2/pages';
+			return isPagesRoute && url.searchParams.get('search') === search;
+		},
+		{ timeout: 30000 }
+	);
+
 // 投稿者（edit_pages 権限なし）でも親と「記事で除外」の候補を読み込めることを、実際のRESTで確認する。
 // Verify with the real REST API that authors without edit_pages can load parent and "Exclude by Article" candidates.
 test.describe('Post list candidates for authors', () => {
@@ -489,7 +514,22 @@ test.describe('Post list candidates for authors', () => {
 
 				// 題名の一部で検索すると「{題名} (#ID)」の候補が出る。
 				// Searching by part of the title shows the "{title} (#ID)" option.
+				// 入力の前に検索の応答待ちを仕掛け、応答が 200 で対象のページを含むことを先に確かめる。
+				// 投稿者に拒否された（403）のか、遅れただけなのかを、ここで見分けられる。
+				// Start waiting for the search response before typing, then check that it is 200 and contains the page.
+				// This tells a rejection for authors (403) apart from a slow response.
+				const searchResponsePromise = waitForPageSearchResponse(
+					page,
+					searchWord
+				);
 				await exclusion.fill(searchWord);
+				const searchResponse = await searchResponsePromise;
+				expect(searchResponse.status()).toBe(200);
+				expect(await searchResponse.json()).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({ id: targetPage.id }),
+					])
+				);
 				const option = page.getByRole('option', {
 					name: tokenLabel,
 					exact: true,
@@ -567,7 +607,20 @@ test.describe('Post list candidates for authors', () => {
 
 				// 題名で検索すると「{題名} (#ID)」の候補が出て、エラー文は出ない。
 				// Searching by title shows the "{title} (#ID)" option without the error message.
+				// 入力の前に検索の応答待ちを仕掛け、応答が 200 で親のページを含むことを先に確かめる。
+				// Start waiting for the search response before typing, then check that it is 200 and contains the parent page.
+				const searchResponsePromise = waitForPageSearchResponse(
+					page,
+					parentTitle
+				);
 				await parent.fill(parentTitle);
+				const searchResponse = await searchResponsePromise;
+				expect(searchResponse.status()).toBe(200);
+				expect(await searchResponse.json()).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({ id: parentPage.id }),
+					])
+				);
 				const option = page.getByRole('option', {
 					name: `${parentTitle} (#${parentPage.id})`,
 					exact: true,

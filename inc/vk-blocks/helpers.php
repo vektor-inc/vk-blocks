@@ -226,19 +226,33 @@ if ( ! function_exists( 'vk_blocks_fix_gt_style_errors' ) ) {
 		// vkblocks blocks.
 		// Go through each block's "&gt;" and replace them with ">", only do
 		// this for vkblocks blocks.
-		$data['post_content'] = preg_replace_callback(
+		$post_content     = $data['post_content'];
+		$replaced_content = preg_replace_callback(
 			'%wp:vk-blocks/\w+(.*)?/wp:vk-blocks/\w+%s',
 			function ( $matches ) {
-				return preg_replace_callback(
+				$replaced_style = preg_replace_callback(
 					'%(<style[^<>]*>)(.*)</style>%s',
 					function ( $matches ) {
-						return $matches[1] . preg_replace( '/&gt;/', '>', $matches[2] ) . '</style>';
+						$replaced_text = preg_replace( '/&gt;/', '>', $matches[2] );
+
+						// A failed regular expression returns null; keep the original text to prevent clearing the post content. / 正規表現が失敗すると null が返るため、本文が消えないよう元の値を残します。
+						if ( null === $replaced_text ) {
+							return $matches[0];
+						}
+
+						return $matches[1] . $replaced_text . '</style>';
 					},
 					$matches[0]
 				);
+
+				return null === $replaced_style ? $matches[0] : $replaced_style;
 			},
-			$data['post_content']
+			$post_content
 		);
+
+		if ( null !== $replaced_content ) {
+			$data['post_content'] = $replaced_content;
+		}
 
 		return $data;
 	}

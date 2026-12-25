@@ -174,7 +174,7 @@ msgstr "WordPress標準ブロックの上"
 
 #: src/components/link-toolbar/index.js:369
 msgid "Accessibility link description"
-msgstr "リンクの説明"
+msgstr "リンクの説明（読み上げ用）"
 
 #: dist/vk-blocks-pro/inc/vk-blocks/build/blocks/_pro/accordion/block.json
 #: inc/vk-blocks/build/blocks/_pro/accordion/block.json
@@ -5180,6 +5180,10 @@ msgid ""
 "password protected page's content can no longer be displayed."
 msgstr "固定ページ本文ブロックは VK Blocks 1.95.0 以降は非公開あるいはパスワード保護のコンテンツは表示されなくなりました。"
 
+#: src/blocks/page-content/index.php:102
+msgid "\"%1$s\" cannot be displayed here because it would be displayed inside itself. Select a different page in the Page Content block."
+msgstr "「%1$s」の中に「%1$s」自身を表示することになるため、ここには表示できません。固定ページ本文ブロックで別のページを選んでください。"
+
 #: dist/vk-blocks-pro/vk-blocks.php:329 vk-blocks.php:329
 msgid "The VK Blocks Pro license is invalid."
 msgstr "VK Blocks Pro のライセンスが無効です。"
@@ -6473,3 +6477,198 @@ msgstr "文字の上下を詰める"
 #: src/extensions/common/text-box-trim/index.js
 msgid "Removes the space above and below the text created by the line height (half-leading)."
 msgstr "行の高さによって文字の上下にできる余白（ハーフレディング）を取り除きます。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Table Header Column"
+msgstr "テーブルの見出し列"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Use the first column as row headers"
+msgstr "先頭の列を各行の見出しにする"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Use this when the first column lists the name of each row."
+msgstr "左端の列に各行の項目名が並ぶ表で使います。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Screen readers can then tell which row each cell belongs to."
+msgstr "読み上げソフトが、各セルがどの行のものかを伝えられるようになります。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Freeze the first column"
+msgstr "先頭の列を固定する"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "The first column stays in place while scrolling."
+msgstr "スクロールしても、先頭の列が左端に残ります。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "The frozen column uses the table background color (white if none is set)."
+msgstr "固定した列の背景には、テーブルの背景色（未設定のときは白）が付きます。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Some rows do not have a header in the first column."
+msgstr "先頭の列が見出しになっていない行があります。"
+
+#: src/extensions/core/table/header-column-control.js
+msgid "Make the first cell of every row a header"
+msgstr "すべての行の先頭を見出しにする"
+
+#: src/extensions/core/table/header-column-control.js
+#. %s: name of the "Table Horizontal Scroll" panel
+msgid "To freeze the first column, also turn on \"%s\"."
+msgstr "先頭の列を固定するには、「%s」も ON にします。"
+
+#: src/extensions/core/table/header-column-control.js
+#. %s: name of the "Table Horizontal Scroll" panel
+msgid "Turn this on together with \"%s\" to freeze the first column."
+msgstr "先頭の列を固定するには、この設定と「%s」を ON にします。"
+
+#: inc/vk-blocks/view/class-vk-blocks-postlist.php
+#. translators: %s: post type name(s)
+msgid "Posts of the post type “%s” are not shown in this list because site visitors cannot view this post type. Uncheck it under “Display conditions” > “Filter by PostTypes” in the block settings."
+msgid_plural "Posts of the post types “%s” are not shown in this list because site visitors cannot view these post types. Uncheck them under “Display conditions” > “Filter by PostTypes” in the block settings."
+msgstr[0] "投稿タイプ「%s」は、サイトの訪問者が見られない設定のため、この一覧には表示されません。ブロックの設定の［表示条件］＞［投稿タイプ］で、チェックを外してください。"
+
+#: inc/vk-blocks/utils/viewable.php
+msgid "This notice is not shown to site visitors."
+msgstr "このお知らせは、サイトの訪問者には表示されません。"
+
+#: src/blocks/_pro/taxonomy/index.php
+#. translators: %s: taxonomy name
+msgid "The taxonomy “%s” is not shown because site visitors cannot view it. Select another taxonomy under “Taxonomy” in the block settings."
+msgstr "タクソノミー（分類）「%s」は、サイトの訪問者が見られない設定のため、表示されません。ブロックの設定の［タクソノミー］で、別のタクソノミーを選んでください。"
+
+#: src/components/display-condition/index.js
+#. translators: %s: post type name
+msgid "“%s” is not shown on the public page because site visitors cannot view this post type. Uncheck it."
+msgstr "「%s」は、サイトの訪問者が見られない設定の投稿タイプのため、公開ページには表示されません。チェックを外してください。"
+
+#: src/blocks/_pro/post-category-badge/edit.js
+#: src/blocks/_pro/taxonomy/edit.js
+#. translators: %s: taxonomy name
+msgid "%s (not shown on the public page)"
+msgstr "%s（公開ページには表示されません）"
+
+#: src/utils/protected-meta-key.js
+msgid "This custom field cannot be used on the public page, so enter a different custom field name."
+msgstr "このカスタムフィールドは公開ページでは使えないため、別のカスタムフィールド名を入力してください。"
+
+#: src/components/link-toolbar/index.js
+msgid "Screen readers read this text as the name of the link."
+msgstr "読み上げソフトは、この言葉をリンクの名前として読み上げます。"
+
+#. translators: %s: Title of the linked post or page.
+#, javascript-format
+#: src/components/link-toolbar/index.js
+msgid "If this is left blank, screen readers read the title of the linked page, “%s”."
+msgstr "空欄のときは、リンク先のタイトル「%s」を読み上げます。"
+
+#: src/components/link-toolbar/index.js
+msgid "If the title alone cannot tell this link apart, such as when several links go to the same page, enter a name."
+msgstr "同じページへのリンクが並ぶときなど、タイトルで区別できないときは入力してください。"
+
+#: src/components/link-toolbar/index.js
+msgid "Enter words that tell where the link goes (e.g. About us)."
+msgstr "リンク先が分かる言葉を入れてください（例: 会社概要）。"
+
+#: src/components/link-toolbar/index.js
+msgid "Not entered yet."
+msgstr "未入力です。"
+
+#: src/components/link-toolbar/index.js
+msgid "Input Link URL (link description not entered)"
+msgstr "リンクURL（リンクの説明が未入力）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Excerpt (full text, with line breaks)"
+msgstr "抜粋（全文・改行あり）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Excerpt (full text, without line breaks)"
+msgstr "抜粋（全文・改行なし）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of words.
+msgid "Excerpt (up to %d words, with line breaks)"
+msgstr "抜粋（最大 %d 語・改行あり）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of words.
+msgid "Excerpt (up to %d words, without line breaks)"
+msgstr "抜粋（最大 %d 語・改行なし）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of characters.
+msgid "Excerpt (up to %d characters, with line breaks)"
+msgstr "抜粋（最大 %d 文字・改行あり）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+#. %d: Maximum number of characters.
+msgid "Excerpt (up to %d characters, without line breaks)"
+msgstr "抜粋（最大 %d 文字・改行なし）"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Save the post to reflect the changes."
+msgstr "保存すると反映されます。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Posts without an excerpt show one generated automatically from the beginning of the content."
+msgstr "未入力の投稿では、本文の冒頭から自動で作られた抜粋を表示します。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "The editor shows a placeholder."
+msgstr "エディターでは仮の表示です。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "You can check the excerpt of each post in the preview."
+msgstr "投稿ごとの抜粋はプレビューで確認できます。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Reflect line breaks"
+msgstr "改行を反映する"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Text breaks to a new line where you pressed Enter in the excerpt field."
+msgstr "抜粋の入力欄で改行した位置で、表示も改行します。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Limit the number of words"
+msgstr "語数を制限する"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Limit the number of characters"
+msgstr "文字数を制限する"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "When off, the full excerpt is shown."
+msgstr "オフのときは抜粋を全文表示します。"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Maximum number of words"
+msgstr "最大語数"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "Maximum number of characters"
+msgstr "最大文字数"
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "To show the full excerpt or keep line breaks"
+msgstr "抜粋の全文表示・改行の反映"
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "To show the full excerpt or keep the line breaks you entered, convert this block to a Dynamic Text block."
+msgstr "抜粋を全文表示したり、入力した改行を反映したりするには、このブロックをダイナミックテキストブロックに変換します。"
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "The “Read more” link text is not carried over."
+msgstr "「続きを読む」リンクの文言は引き継がれません。"
+
+#: src/extensions/core/post-excerpt/index.js
+msgid "Convert to Dynamic Text"
+msgstr "ダイナミックテキストに変換"
+
+#: src/blocks/_pro/dynamic-text/block.json
+msgctxt "block keyword"
+msgid "excerpt"
+msgstr "抜粋"

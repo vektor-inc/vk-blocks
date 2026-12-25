@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c67168a58831a2d0fd77e8b07fc42da3",
+    "content-hash": "5be0d0b22aeab015e5ae8b80e6f205d6",
     "packages": [
         {
             "name": "tgmpa/tgm-plugin-activation",
@@ -390,16 +390,16 @@
         },
         {
             "name": "vektor-inc/vk-swiper",
-            "version": "0.4.3",
+            "version": "0.5.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vektor-inc/vk-swiper.git",
-                "reference": "99342183a3e2f806aed17115c8490f19c24e9422"
+                "reference": "a14a0aace01c3014061248849971e3c7f58e719d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vektor-inc/vk-swiper/zipball/99342183a3e2f806aed17115c8490f19c24e9422",
-                "reference": "99342183a3e2f806aed17115c8490f19c24e9422",
+                "url": "https://api.github.com/repos/vektor-inc/vk-swiper/zipball/a14a0aace01c3014061248849971e3c7f58e719d",
+                "reference": "a14a0aace01c3014061248849971e3c7f58e719d",
                 "shasum": ""
             },
             "require-dev": {
@@ -433,9 +433,9 @@
             "description": "swiper for vektor",
             "support": {
                 "issues": "https://github.com/vektor-inc/vk-swiper/issues",
-                "source": "https://github.com/vektor-inc/vk-swiper/tree/0.4.3"
+                "source": "https://github.com/vektor-inc/vk-swiper/tree/0.5.0"
             },
-            "time": "2026-12-18T01:25:34+00:00"
+            "time": "2026-12-18T03:05:34+00:00"
         },
         {
             "name": "vektor-inc/vk-term-color",
@@ -2985,16 +2985,16 @@
         },
         {
             "name": "wp-phpunit/wp-phpunit",
-            "version": "7.1.5",
+            "version": "7.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wp-phpunit/wp-phpunit.git",
-                "reference": "797edc710afc958854852d859c93d9aa1de6447d"
+                "reference": "391d67af3d37b20a9682636f6f7ac598a0b43a7f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/wp-phpunit/wp-phpunit/zipball/797edc710afc958854852d859c93d9aa1de6447d",
-                "reference": "797edc710afc958854852d859c93d9aa1de6447d",
+                "url": "https://api.github.com/repos/wp-phpunit/wp-phpunit/zipball/391d67af3d37b20a9682636f6f7ac598a0b43a7f",
+                "reference": "391d67af3d37b20a9682636f6f7ac598a0b43a7f",
                 "shasum": ""
             },
             "type": "library",
@@ -3029,7 +3029,7 @@
                 "issues": "https://github.com/wp-phpunit/issues",
                 "source": "https://github.com/wp-phpunit/wp-phpunit"
             },
-            "time": "2026-08-20T00:59:59+00:00"
+            "time": "2026-12-08T23:01:31+00:00"
         },
         {
             "name": "yoast/phpunit-polyfills",
