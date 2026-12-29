@@ -100,6 +100,12 @@ if ( ! class_exists( 'VK_Blocks_Link_To_Custom_Field' ) ) {
 				return '';
 			}
 
+			// パスワード入力前は URL を読まず、値がない場合と同じくボタンを出さない。
+			// Do not read the URL or show the button before the post password is entered.
+			if ( post_password_required( $post_id ) ) {
+				return '';
+			}
+
 			// カスタムフィールド（投稿メタ）から URL を取得する.
 			$url = get_post_meta( $post_id, $block['attrs']['linkCustomFieldName'], true );
 

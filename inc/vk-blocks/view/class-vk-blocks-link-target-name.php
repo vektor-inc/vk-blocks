@@ -443,13 +443,12 @@ class VK_Blocks_Link_Target_Name {
 		}
 		$ids = get_posts(
 			array(
-				'name'             => $post_name,
-				'post_type'        => $post_type,
-				'post_status'      => 'publish',
-				'posts_per_page'   => 2,
-				'fields'           => 'ids',
-				'no_found_rows'    => true,
-				'suppress_filters' => true,
+				'name'           => $post_name,
+				'post_type'      => $post_type,
+				'post_status'    => 'publish',
+				'posts_per_page' => 2,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
 			)
 		);
 		// 階層のある投稿タイプでは、親が違えば同じスラッグが複数ある。どれが表示されるかを追わず、決めない。

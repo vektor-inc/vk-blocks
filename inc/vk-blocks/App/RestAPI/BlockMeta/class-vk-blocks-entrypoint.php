@@ -51,9 +51,25 @@ class Vk_Blocks_EntryPoint {
 				array(
 					'methods'             => 'POST',
 					'callback'            => array( $this, 'get_post_single_term_info' ),
-					'permission_callback' => function () {
-						return current_user_can( 'edit_theme_options' );
+					/**
+					 * 操作権限に加えて、指定された投稿の取得権限を確認する。
+					 * Check endpoint access and permission for the requested post.
+					 *
+					 * @param WP_REST_Request $request REST リクエスト / REST request.
+					 * @return bool 許可する場合は true / Whether access is allowed.
+					 */
+					'permission_callback' => function ( $request ) {
+						return current_user_can( 'edit_theme_options' ) && $this->get_post_multiple_terms_info_permission_check( $request );
 					},
+					'args'                => array(
+						'post_id'  => array(
+							'type'     => 'integer',
+							'required' => true,
+						),
+						'taxonomy' => array(
+							'type' => 'string',
+						),
+					),
 				),
 			)
 		);

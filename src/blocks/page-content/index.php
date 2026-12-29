@@ -182,6 +182,15 @@ function vk_blocks_page_content_render_callback( $attributes, $content = '', $bl
 		}
 	}
 
+	// 訪問者が閲覧できない投稿タイプの本文を、別のページから公開しない。
+	// Do not expose content from an unviewable post type through another page.
+	if ( ! vk_blocks_is_post_type_viewable( $post->post_type ) ) {
+		if ( is_admin() || $is_rest_request ) {
+			return '<div class="alert alert-danger" style="padding:1.5rem;"><p class="text-center" style="font-weight:bold;">' . esc_html__( 'This post type is not publicly viewable.', 'vk-blocks' ) . '</p><p class="mb-0">' . esc_html__( 'If you want to display non-public content in multiple locations, please create it as a Synced pattern(Reusable block) and place it in the desired locations instead of using Page Content block.', 'vk-blocks' ) . '</p></div>';
+		}
+		return '';
+	}
+
 	// `the_content` passes being processed, from the outermost one to the current one.
 	// 処理中の `the_content`（いちばん外側の処理から現在の処理まで）。
 	$records = array_slice( (array) $vk_blocks_page_content_the_content_records, 0, vk_blocks_page_content_get_the_content_depth() );

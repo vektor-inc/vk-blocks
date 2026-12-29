@@ -406,6 +406,11 @@ $color_font_default: #464646;
 @import "./editor_before_navigation";
 
 /*-------------------------------------------*/
+/* .vk_dynamicText password notice
+/*-------------------------------------------*/
+@import "./editor_before_dynamic-text";
+
+/*-------------------------------------------*/
 /* edit hidden block class
 /*-------------------------------------------*/
 .vk_edit_hidden_warning {

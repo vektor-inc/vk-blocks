@@ -70,6 +70,7 @@ test-results
 babel.config.js
 gulpfile.js
 webpack.config.js
+# Pro 版では削除済み。無料版リポジトリには deploy-free.sh が消さずに残るため、配布物に入らないよう除外を続ける。
 webpack2.config.js
 jest.setup.js
 generate-block-docs.js

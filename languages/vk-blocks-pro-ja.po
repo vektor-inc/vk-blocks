@@ -5906,7 +5906,7 @@ msgstr "縦揃え"
 
 #: src/blocks/_pro/dynamic-text/edit.js:609
 msgid "Vertical writing"
-msgstr "縦揃え"
+msgstr "縦書き"
 
 #: src/blocks/_pro/animation/edit.js:119
 msgid "Very Fast"
@@ -6672,3 +6672,11 @@ msgstr "ダイナミックテキストに変換"
 msgctxt "block keyword"
 msgid "excerpt"
 msgstr "抜粋"
+
+#: src/blocks/page-content/index.php
+msgid "This post type is not publicly viewable."
+msgstr "表示できない投稿タイプです"
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "This custom field is hidden until the post password is entered."
+msgstr "このカスタムフィールドは、投稿のパスワードを入力するまで表示されません。"

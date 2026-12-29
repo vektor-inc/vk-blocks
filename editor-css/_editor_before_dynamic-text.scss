@@ -1,0 +1,20 @@
+/*-------------------------------------------*/
+/* vk_dynamicText : 値と、投稿のパスワードについての案内の間隔（編集画面のみ） */
+/* Space between the value and the post password notice (editor only) */
+/*-------------------------------------------*/
+
+/*
+ * 案内が次のブロックより値の近くに見えるようにする。値が空のときは案内だけが並ぶため、変えない。
+ * Keep the notice closer to the value than to the next block. Leave it as is while the value is empty.
+ */
+.wp-block-vk-blocks-dynamic-text {
+	> :has(> .vk_dynamicText:not(:empty)) + .vk_dynamicText_passwordNotice {
+		margin-top: 0.5rem;
+	}
+	/* 値の段落・見出しの下余白が残ると、相殺で広いほうが使われ、上の指定が効かない。 */
+	/* Margins collapse to the larger one, so a remaining bottom margin on the value would override the rule above. */
+	&:has(> .vk_dynamicText_passwordNotice) .vk_dynamicText:not(:empty),
+	&:has(> .vk_dynamicText_passwordNotice) .vk_dynamicText > :last-child {
+		margin-bottom: 0;
+	}
+}

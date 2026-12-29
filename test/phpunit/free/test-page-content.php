@@ -240,4 +240,78 @@ class Test_Page_Content extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'vk_pageContent', $result, 'REST リクエスト時も固定ページ本文のラッパーを出力する' );
 		$this->assertStringNotContainsString( 'vk_pageContent_editBtn', $result, 'REST リクエスト時は編集リンクを出力しない' );
 	}
+
+	/**
+	 * 投稿タイプの公開設定とフィルターに従って本文と編集用の案内を表示する。
+	 * Check post type visibility, filter overrides and editor notices.
+	 *
+	 * @return void
+	 */
+	public function test_vk_blocks_page_content_render_callback_post_type_visibility() {
+		register_post_type( 'vkb_hidden_content', array( 'public' => false ) );
+		$previous_user = get_current_user_id();
+		$previous_screen = get_current_screen();
+		$editor_id = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$test_cases = array(
+			array( 'test_condition_name' => '公開投稿 => 本文', 'post_type' => 'post', 'filter' => null, 'admin' => false, 'expected' => 'content' ),
+			array( 'test_condition_name' => '公開固定ページ => 本文', 'post_type' => 'page', 'filter' => null, 'admin' => false, 'expected' => 'content' ),
+			array( 'test_condition_name' => '非公開投稿タイプ => 空文字', 'post_type' => 'vkb_hidden_content', 'filter' => null, 'admin' => false, 'expected' => 'empty' ),
+			array( 'test_condition_name' => 'フィルターで許可した投稿タイプ => 本文', 'post_type' => 'vkb_hidden_content', 'filter' => '__return_true', 'admin' => false, 'expected' => 'content' ),
+			array( 'test_condition_name' => 'フィルターで拒否した公開投稿タイプ => 空文字', 'post_type' => 'post', 'filter' => '__return_false', 'admin' => false, 'expected' => 'empty' ),
+			array( 'test_condition_name' => '編集画面の非公開投稿タイプ => 案内', 'post_type' => 'vkb_hidden_content', 'filter' => null, 'admin' => true, 'expected' => 'notice' ),
+		);
+		try {
+			foreach ( $test_cases as $case ) {
+				wp_set_current_user( $case['admin'] ? $editor_id : 0 );
+				set_current_screen( $case['admin'] ? 'post' : 'front' );
+				$post_id = self::factory()->post->create( array( 'post_type' => $case['post_type'], 'post_status' => 'publish', 'post_content' => 'Visibility test body' ) );
+				if ( $case['filter'] ) {
+					add_filter( 'vk_blocks_is_post_type_viewable', $case['filter'] );
+				}
+				try {
+					$result = vk_blocks_page_content_render_callback( array( 'TargetPost' => $post_id ) );
+					if ( 'content' === $case['expected'] ) {
+						$this->assertStringContainsString( 'Visibility test body', $result, $case['test_condition_name'] );
+					} elseif ( 'notice' === $case['expected'] ) {
+						$this->assertStringContainsString( 'alert alert-danger', $result, $case['test_condition_name'] );
+						$this->assertStringContainsString( 'This post type is not publicly viewable.', $result, $case['test_condition_name'] );
+						$this->assertStringNotContainsString( 'Visibility test body', $result );
+					} else {
+						$this->assertSame( '', $result, $case['test_condition_name'] );
+					}
+				} finally {
+					if ( $case['filter'] ) {
+						remove_filter( 'vk_blocks_is_post_type_viewable', $case['filter'] );
+					}
+				}
+			}
+		} finally {
+			unregister_post_type( 'vkb_hidden_content' );
+			$GLOBALS['current_screen'] = $previous_screen;
+			wp_set_current_user( $previous_user );
+		}
+	}
+
+	/**
+	 * REST のプレビューでも投稿タイプを公開できない理由を案内する。
+	 * Explain hidden post types in REST previews as well.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 * @return void
+	 */
+	public function test_vk_blocks_page_content_render_callback_post_type_visibility_rest() {
+		define( 'REST_REQUEST', true );
+		register_post_type( 'vkb_hidden_content', array( 'public' => false ) );
+		try {
+			$post_id = self::factory()->post->create( array( 'post_type' => 'vkb_hidden_content', 'post_status' => 'publish', 'post_content' => 'Hidden REST body' ) );
+			$result = vk_blocks_page_content_render_callback( array( 'TargetPost' => $post_id ) );
+			$this->assertStringContainsString( 'alert alert-danger', $result );
+			$this->assertStringContainsString( 'This post type is not publicly viewable.', $result );
+			$this->assertStringNotContainsString( 'Hidden REST body', $result );
+		} finally {
+			unregister_post_type( 'vkb_hidden_content' );
+		}
+	}
+
 }

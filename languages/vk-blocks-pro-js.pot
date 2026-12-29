@@ -5119,3 +5119,7 @@ msgstr ""
 #: src/utils/protected-meta-key.js
 msgid "This custom field cannot be used on the public page, so enter a different custom field name."
 msgstr ""
+
+#: src/blocks/_pro/dynamic-text/edit.js
+msgid "This custom field is hidden until the post password is entered."
+msgstr ""
