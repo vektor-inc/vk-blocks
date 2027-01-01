@@ -30,6 +30,7 @@ require_once __DIR__ . '/style/hidden-extension.php';
 require_once __DIR__ . '/style/common-margin.php';
 require_once __DIR__ . '/view/responsive-br.php';
 require_once __DIR__ . '/view/slider-pause-button-label.php';
+require_once __DIR__ . '/view/faq-aria-label.php';
 require_once __DIR__ . '/view/link-screen-reader-text.php';
 require_once __DIR__ . '/view/class-vk-blocks-postlist.php';
 require_once __DIR__ . '/view/class-vk-blocks-scrollhintrenderer.php';

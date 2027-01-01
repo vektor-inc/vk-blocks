@@ -1,4 +1,5 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import { waitForRenderedEffects } from './utils/effects';
 
 const targets = [
 	'outer',
@@ -35,21 +36,7 @@ async function waitForMount(page, editor, name, count = 1) {
 		).toBeAttached({ timeout });
 	}
 	// 保存 ID は effect より前にも存在するため、描画後に React の passive effect まで待つ。
-	await page.evaluate(async () => {
-		const { createRoot, createElement, useEffect } = window.wp.element;
-		const root = createRoot(document.createElement('div'));
-		try {
-			await new Promise<void>((resolve) => {
-				function EffectBarrier() {
-					useEffect(() => resolve(), []);
-					return null;
-				}
-				root.render(createElement(EffectBarrier));
-			});
-		} finally {
-			root.unmount();
-		}
-	});
+	await waitForRenderedEffects(page);
 	await expect
 		.poll(
 			async () =>
@@ -93,19 +80,15 @@ async function saveAndReload(page, admin) {
 	await admin.editPost(postId);
 }
 
-test.describe('issue #2556 / #3422: blockId の保存・複製・共有', () => {
+test.describe('issue #2556 / #3422 / #3432: blockId の保存・複製・共有', () => {
 	for (const label of targets) {
 		const name = `vk-blocks/${label}`;
-		const reloadBehavior =
-			{
-				card: 'SCRIPT_DEBUG=true では master と同じく ID を再採番して dirty 化する',
-				gridcolcard: 'master と同じく ID を維持して dirty 化する',
-			}[label] ?? 'ID を維持して dirty 化しない';
-		test(`${label} を配置→保存→リロードすると ${reloadBehavior}`, async ({
+		test(`${label} を配置→保存→リロードすると ID を維持して dirty 化しない`, async ({
 			admin,
 			editor,
 			page,
 		}) => {
+			// @step ブロックを配置して保存し、編集画面を開き直す
 			await admin.createNewPost();
 			await insertTarget(editor, name);
 			await waitForMount(page, editor, name);
@@ -113,25 +96,16 @@ test.describe('issue #2556 / #3422: blockId の保存・複製・共有', () => 
 			await saveAndReload(page, admin);
 			await waitForMount(page, editor, name);
 			const [reloaded] = await readTargets(page, name);
-			// SCRIPT_DEBUG=true の StrictMode では effect が再実行される。
-			// Card は初回の effect で親 ID を子へ渡し、再実行時に子との衝突で再採番する。
+			// @check 何も編集せずに開き直しても未保存扱いにならない
 			expect(reloaded.attributes.blockId).toBe(
-				label === 'card'
-					? reloaded.clientId
-					: original.attributes.blockId
+				original.attributes.blockId
 			);
-			if (label === 'card') {
-				expect(reloaded.attributes.blockId).not.toBe(
-					original.attributes.blockId
-				);
-			}
 			expect(
 				await page.evaluate(() =>
 					window.wp.data.select('core/editor').isEditedPostDirty()
 				)
-			).toBe(['card', 'gridcolcard'].includes(label));
-			// GridColCard は子の未保存属性の補完で dirty 化するが、保存 HTML は変わらない。
-			if (label === 'gridcolcard') {
+			).toBe(false);
+			if (['card', 'gridcolcard'].includes(label)) {
 				const content = await page.evaluate(() => {
 					const store = window.wp.data.select('core/editor');
 					return {
@@ -192,12 +166,10 @@ test.describe('issue #2556 / #3422: blockId の保存・複製・共有', () => 
 					blockId: `shared-${label}`,
 				});
 				await waitForMount(page, editor, name);
-				// SCRIPT_DEBUG=true の Card は StrictMode の effect 再実行で再採番するため、保存時の実 ID を使う。
+				// 共有先へ渡す保存 ID を取得する。
 				const [inserted] = await readTargets(page, name);
 				const savedBlockId = inserted.attributes.blockId;
-				expect(savedBlockId).toBe(
-					label === 'card' ? inserted.clientId : `shared-${label}`
-				);
+				expect(savedBlockId).toBe(`shared-${label}`);
 				const entity = await page.evaluate(
 					async ({ blockName, parentName }) => {
 						const store =
@@ -289,15 +261,11 @@ test.describe('issue #2556 / #3422: blockId の保存・複製・共有', () => 
 						(block) => block.clientId === nested[0]
 					);
 					expect(nestedBlock.attributes.blockId).toBe(savedBlockId);
-					// Card 以外は外側も保存 ID を維持し、共有エンティティ内との衝突を確認する。
-					if (label !== 'card') {
-						const outsideBlock = blocks.find(
-							(block) => block.clientId !== nested[0]
-						);
-						expect(outsideBlock.attributes.blockId).toBe(
-							savedBlockId
-						);
-					}
+					// 外側も保存 ID を維持し、共有エンティティ内との衝突を確認する。
+					const outsideBlock = blocks.find(
+						(block) => block.clientId !== nested[0]
+					);
+					expect(outsideBlock.attributes.blockId).toBe(savedBlockId);
 				} finally {
 					// 画面の状態に依存せず全件削除し、片方の失敗で残りの片付けを止めない。
 					const paths = [

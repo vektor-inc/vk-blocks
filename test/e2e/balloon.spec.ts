@@ -167,7 +167,11 @@ test.describe('Balloon', () => {
 <!-- /wp:vk-blocks/balloon -->`
 		);
 
-		// シリアライズされた投稿内容が期待する正規表現にマッチすることを検証
-		expect(await editor.getEditedPostContent()).toMatch(regexBefore);
+		// シリアライズされた投稿内容が期待する正規表現にマッチすることを検証。
+		// カラーピッカーへの入力は本文への反映が遅れることがあるため、
+		// 本文を1回だけ読まず、一致するまで取得し直す。
+		await expect
+			.poll(() => editor.getEditedPostContent())
+			.toMatch(regexBefore);
 	});
 });

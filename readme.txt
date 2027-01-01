@@ -4,7 +4,7 @@ Donate link:
 Tags: Gutenberg,FAQ,alert
 Requires at least: 6.6
 Tested up to: 7.2
-Stable tag: 1.135.0
+Stable tag: 1.135.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -113,6 +113,10 @@ The parent filter displays only direct children of one hierarchical post type ex
 1. VK Blocks examples.
 
 == Changelog ==
+
+= 1.135.1 =
+[ Bug Fix ][ FAQ Block ][ Classic FAQ Block ] Fixed questions and answers showing a block error in the editor after the display language or translation changed. Screen reader labels now follow the site language, and are also added to FAQs saved without them.
+[ Bug Fix ][ Card (Pro) ][ Grid Column Card (Pro) ] Fixed saved posts being marked as modified on opening without edits, and Card block IDs changing when script debugging is enabled.
 
 = 1.135.0 =
 [ Bug Fix ][ Post List Slider (Pro) ] Fixed top and bottom margin classes being applied to both the slider and its cards, which doubled the space. After updating, the top space is halved and the bottom space usually gets smaller on sites using them; with an XXS, XS or SM bottom margin, the space below the cards may grow by up to 24px.

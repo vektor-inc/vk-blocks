@@ -1,6 +1,7 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 import type { RequestUtils } from '@wordpress/e2e-test-utils-playwright';
 import type { Page } from '@playwright/test';
+import { waitForRenderedEffects } from './utils/effects';
 import { registerPostCleanup } from './utils/post-cleanup';
 
 /**
@@ -45,14 +46,34 @@ type CardState = {
  * 待つ条件:
  * - 子（アイテム）が 1 件以上あり、すべての子の中身がヘッダー / ボディ / フッターの 3 つそろっている
  *   （7.1 ではテンプレートで中身が後から作られるため、そろうまで待つ）
- * - 親から子への値の受け渡しが少なくとも 1 回走っている
- *   （親の edit.js は受け渡しのときに子へ editMode: 'self' を入れるため、それを目印にする）
+ * - 親と子が描画され、親から子への値の受け渡し（useEffect）が少なくとも 1 回走っている
+ *   （値が同じなら何も書き込まれず属性に目印が残らないため、useEffect の実行を待つ）
  * - 子から中のヘッダー / フッターへの値の受け渡しが終わっている
  *
  * @param page Playwright の Page
  * @return 親と各子の headerDisplay / footerDisplay など
  */
 async function waitForSettledCard(page: Page): Promise<CardState> {
+	// 子がすべて画面に描画されるまで待つ（エディタ本体は iframe の中にある場合がある）
+	await page.waitForFunction(() => {
+		const card = window.wp?.data
+			?.select('core/block-editor')
+			?.getBlocks()
+			.find((block) => block.name === 'vk-blocks/gridcolcard');
+		if (!card || card.innerBlocks.length === 0) {
+			return false;
+		}
+		const canvas =
+			document.querySelector<HTMLIFrameElement>(
+				'iframe[name="editor-canvas"]'
+			)?.contentDocument ?? document;
+		return card.innerBlocks.every((item) =>
+			canvas.querySelector(`[data-block="${item.clientId}"]`)
+		);
+	});
+	await waitForRenderedEffects(page);
+
+	// 中身がそろい、中のヘッダー / フッターまで値が行き渡るまで待つ
 	await page.waitForFunction(() => {
 		const card = window.wp.data
 			.select('core/block-editor')
@@ -75,7 +96,6 @@ async function waitForSettledCard(page: Page): Promise<CardState> {
 			}
 			const [header, , footer] = item.innerBlocks;
 			return (
-				item.attributes.editMode === 'self' &&
 				header.attributes.headerDisplay ===
 					item.attributes.headerDisplay &&
 				footer.attributes.footerDisplay ===
